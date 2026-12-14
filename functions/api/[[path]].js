@@ -3,7 +3,7 @@
 //   DB    -> ligação (binding) com o banco D1
 //   SENHA -> segredo (secret) com a senha da Área dos noivos
 
-const COLS = { config: 1, itens: 1, gifts: 1, convites: 1, rsvp: 1, historico: 1, espera: 1 };
+const COLS = { config: 1, itens: 1, gifts: 1, convites: 1, rsvp: 1, historico: 1, espera: 1, grupos: 1 };
 const CFG_PUBLICO = ["casal", "data", "hora", "local", "endereco", "chave", "nome", "cidade", "acrescimo", "linkCartao", "rsvpPrazo", "entrega", "site"];
 const MAX_BODY = 600000;
 const TOKEN_HORAS = 24 * 7;
@@ -273,10 +273,10 @@ export async function onRequest(context) {
       }
 
       if (metodo === "GET" && partes[1] === "tudo") {
-        const [cfg, itens, gifts, convites, rsvp, historico, espera] = await Promise.all(
-          ["config", "itens", "gifts", "convites", "rsvp", "historico", "espera"].map((c) => listar(db, c))
+        const [cfg, itens, gifts, convites, rsvp, historico, espera, grupos] = await Promise.all(
+          ["config", "itens", "gifts", "convites", "rsvp", "historico", "espera", "grupos"].map((c) => listar(db, c))
         );
-        return json({ cfg: (cfg.find((x) => x.id === "site") || {}), itens, gifts, convites, rsvp, historico, espera });
+        return json({ cfg: (cfg.find((x) => x.id === "site") || {}), itens, gifts, convites, rsvp, historico, espera, grupos });
       }
 
       const col = partes[1], id = partes[2];

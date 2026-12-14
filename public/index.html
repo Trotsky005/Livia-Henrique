@@ -168,6 +168,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .resumo details{margin-top:6px;font-size:13px;color:var(--muted)}
 .resumo summary{cursor:pointer;font-size:12px;color:var(--accent)}
 .alca{cursor:grab;touch-action:none;user-select:none;color:var(--muted);font-size:18px;line-height:1;padding:4px 8px 4px 0;flex:0 0 auto}.alca:active{cursor:grabbing}tr.arrastando{opacity:.55;background:var(--accent-soft)}
+tr.grp-h td{background:var(--gb);padding:9px 10px;border-left:6px solid var(--gc)}
+.gh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.gh b{font-size:15px}.gres{color:var(--muted);font-size:12px}.gh .more{margin-left:auto}
+.gt{border:0;background:none;font-size:16px;cursor:pointer;padding:2px 6px;color:var(--ink)}
+tr[data-g] td:first-child{box-shadow:inset 6px 0 0 var(--gc)}
+.cores{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.cores button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}.cores button.on{box-shadow:0 0 0 3px var(--ink)}
+@media(max-width:600px){table.cards tr.grp-h{background:var(--gb);border-left:6px solid var(--gc);padding:8px 10px}table.cards tr.grp-h td{border-left:0;background:transparent;padding:0}table.cards tr[data-g]{border-left:6px solid var(--gc)}table.cards tr[data-g] td:first-child{box-shadow:none}}
 .tip{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;margin-left:6px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:12px;cursor:pointer;vertical-align:middle;border:0;padding:0}
 .tip:after{content:attr(data-tip);position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);width:max-content;max-width:210px;white-space:normal!important;text-align:left;background:var(--ink);color:#fff;font:500 12px/1.35 Inter,sans-serif;padding:6px 9px;border-radius:7px;opacity:0;pointer-events:none;transition:opacity .15s;z-index:8}
 .tip:hover:after,.tip:focus:after,.tip.show:after{opacity:1}
@@ -340,6 +346,7 @@ input[type=file]{max-width:100%}
             <div><label class="f" for="cvNome">Nome do convite</label><input class="in" id="cvNome" required placeholder="Ex.: Família Silva"></div>
             <div><label class="f" for="cvTel">Telefone (opcional)</label><input class="in" id="cvTel" inputmode="tel" placeholder="Para o WhatsApp"></div>
             <div><label class="f" for="cvLado">Lado (opcional)</label><select class="in" id="cvLado"><option value="">—</option><option value="noiva">Lado da noiva</option><option value="noivo">Lado do noivo</option><option value="amigos">Amigos do casal</option></select></div>
+            <div><label class="f" for="cvGrupo">Grupo (opcional)</label><select class="in" id="cvGrupo"><option value="">—</option></select></div>
           </div>
           <div hidden><label class="f">Convidado para</label>
           <div class="actions" id="cvEventos">
@@ -354,11 +361,12 @@ input[type=file]{max-width:100%}
         <details style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:500">Importar vários convites de uma vez</summary>
           <p class="note">Uma linha por convite, no formato <b>Nome do convite: Pessoa 1, Pessoa 2</b>. Se a linha tiver só um nome, vira um convite individual. Dá para colar de uma planilha.</p>
           <textarea class="in" id="cvBulk" style="min-height:110px" placeholder="Família Silva: João Silva, Maria Silva&#10;Tia Rosa: Rosa Almeida&#10;Gui Martins"></textarea>
-          <div class="actions" style="margin-top:8px;align-items:center"><select class="in" id="cvBulkLado" style="width:auto;padding:6px 10px"><option value="">Lado: —</option><option value="noiva">Lado da noiva</option><option value="noivo">Lado do noivo</option><option value="amigos">Amigos do casal</option></select><button class="btn small" type="button" id="cvImport">Importar</button></div>
+          <div class="actions" style="margin-top:8px;align-items:center"><select class="in" id="cvBulkLado" style="width:auto;padding:6px 10px"><option value="">Lado: —</option><option value="noiva">Lado da noiva</option><option value="noivo">Lado do noivo</option><option value="amigos">Amigos do casal</option></select><select class="in" id="cvBulkGrupo" style="width:auto;padding:6px 10px"><option value="">Grupo: —</option></select><button class="btn small" type="button" id="cvImport">Importar</button></div>
         </details>
         <div class="actions" style="margin-bottom:10px"><button class="btn small ghost" type="button" id="rsvpCopy">Copiar lista (para planilha)</button>
           <select class="in" id="cvFiltro" style="width:auto;padding:6px 10px"><option value="todos">Todos os convites</option><option value="sem">Sem resposta</option><option value="resp">Respondidos</option><option value="naoenv">Convite não enviado</option><option value="env">Convite enviado</option></select>
           <select class="in" id="cvLadoF" style="width:auto;padding:6px 10px"><option value="">Todos os lados</option><option value="noiva">Lado da noiva</option><option value="noivo">Lado do noivo</option><option value="amigos">Amigos do casal</option><option value="sem">Sem lado</option></select>
+          <select class="in" id="cvGrupoF" style="width:auto;padding:6px 10px"><option value="">Todos os grupos</option></select>
           <button class="btn small ghost" type="button" id="cvResumo"></button></div>
         <div class="scroll"><table class="cards">
           <thead><tr><th>Convite</th><th>Convite enviado?</th><th>Pessoas</th><th>Resposta</th><th>Telefone</th><th></th></tr></thead>
@@ -1748,7 +1756,7 @@ var DEMO_ITEMS=[
  {id:"livre",nome:"Contribua com qualquer valor",descricao:"Você escolhe quanto quer dar — tudo ajuda!",valor:100,emoji:"💝",categoria:"Lua de mel",qtd:1,livre:true,ordem:9},
  {id:"buffet",nome:"Ajuda no buffet",descricao:"Pra ninguém sair com fome da festa.",valor:500,emoji:"🎂",categoria:"Festa",qtd:6,ordem:8}
 ];
-var S={cfg:Object.assign({},DEMO_CFG),items:[],gifts:[],rsvp:[],convidados:[],espera:[],hist:[],db:null,demo:true,canWrite:true,filter:"Todos"};
+var S={cfg:Object.assign({},DEMO_CFG),items:[],gifts:[],rsvp:[],convidados:[],espera:[],grupos:[],hist:[],db:null,demo:true,canWrite:true,filter:"Todos"};
 var $=function(id){return document.getElementById(id)};
 var brl=function(v){return (Number(v)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -2068,9 +2076,19 @@ function renderPanel(){
   var its=ITM.slice().sort(function(a,b){return (a.ordem||0)-(b.ordem||0)});
   $("itemRows").innerHTML=its.length?its.map(function(i){var u=usados(i);return '<tr><td data-l="">'+(i.imagem?'<img class="thumb" alt="" src="'+esc(i.imagem)+'">':esc(i.emoji||"🎁")+' ')+'<b>'+esc(i.nome)+'</b></td><td data-l="Categoria">'+esc(i.categoria||"—")+'</td><td class="num" data-l="Valor">'+(i.valor>0?brl(i.valor):"—")+'</td><td class="num" data-l="Dados / total">'+u.conf+(u.pend?' (+'+u.pend+')':'')+' / '+(i.livre?'livre':(i.qtd||1))+'</td><td data-l=""><div class="actions"><button class="btn small ghost" data-i="edit" data-id="'+esc(i.id)+'">Editar</button><button class="btn small ghost" data-i="del" data-id="'+esc(i.id)+'">Excluir</button></div></td></tr>'}).join(""):'<tr><td colspan="5" class="empty">Nenhum presente cadastrado.</td></tr>';
 }
-var CV_RES=true,CV_ABERTOS={};
+var CV_RES=true,CV_ABERTOS={},CV_GF={};
+try{CV_GF=JSON.parse(localStorage.getItem("cvGFech")||"{}")||{}}catch(e){}
+function gruposOrd(){return S.grupos.slice().sort(function(a,b){var d=(a.ordem||0)-(b.ordem||0);return d||(a.nome||"").localeCompare(b.nome||"","pt-BR")})}
+function gDe(c){return c.grupo&&S.grupos.some(function(g){return g.id===c.grupo})?c.grupo:""}
+function ordenaCv(list){var gi={};gruposOrd().forEach(function(g,i){gi[g.id]=i});return list.slice().sort(function(a,b){var ga=gDe(a)?gi[gDe(a)]:1e9,gb=gDe(b)?gi[gDe(b)]:1e9;if(ga!==gb)return ga-gb;var oa=typeof a.ordem==="number"?a.ordem:1e9,ob=typeof b.ordem==="number"?b.ordem:1e9;return oa!==ob?oa-ob:(a.nome||"").localeCompare(b.nome||"","pt-BR")})}
+function popGrupos(){var gs=gruposOrd();[["cvGrupo","—"],["cvBulkGrupo","Grupo: —"],["cvGrupoF","Todos os grupos"]].forEach(function(p){var el=$(p[0]);if(!el)return;var v=el.value;el.innerHTML='<option value="">'+p[1]+'</option>'+(p[0]==="cvGrupoF"?'<option value="_">Sem grupo</option>':'')+gs.map(function(g){return '<option value="'+esc(g.id)+'">'+esc(g.nome)+'</option>'}).join("");el.value=v;if(el.value!==v)el.value=""})}
+function cabGrupo(g,m){var pes=0,conf=0;m.forEach(function(c){pes+=(c.pessoas||[]).length;var r=respDe(c.id,AEV);if(r&&r.respostas)r.respostas.forEach(function(x){if(x.vai)conf++})});
+  var k=g?g.id:"_",cor=g?g.cor:"#8a8a8a",fe=!!CV_GF[k];
+  return '<tr class="grp-h" data-gid="'+esc(g?g.id:"")+'" style="--gc:'+cor+';--gb:'+cor+'22"><td colspan="6"><div class="gh">'+(g?'<span class="alca" data-alcag title="Arraste para mover o grupo" aria-label="Arrastar grupo">⠿</span>':'')+'<button type="button" class="gt" data-gtoggle="'+esc(k)+'" aria-expanded="'+(!fe)+'" aria-label="Recolher ou abrir o grupo">'+(fe?'▸':'▾')+'</button><b>'+esc(g?g.nome:"Sem grupo")+'</b><span class="gres">'+m.length+(m.length===1?' convite':' convites')+' · '+pes+' pessoas · '+conf+' confirmados</span>'+
+    (g?'<div class="more"><button type="button" class="btn small ghost" data-more aria-label="Mais opções do grupo" aria-expanded="false">⋯</button><div class="menu" role="menu"><button type="button" role="menuitem" data-c="gedit" data-gid="'+esc(g.id)+'">✏️ Editar grupo</button><button type="button" role="menuitem" class="perigo" data-c="del" data-gid="'+esc(g.id)+'">🗑 Excluir grupo</button></div></div>':'')+'</div></td></tr>'}
 try{CV_RES=localStorage.getItem("cvResumo")!=="0"}catch(e){}
 function renderRsvpPanel(){
+  popGrupos();
   $("cvResumo").textContent=CV_RES?"Mostrar nomes":"Resumir nomes";
   var CVS=S.convidados.filter(function(c){return cvEvs(c).indexOf(AEV)>=0});
   var tot=0,sim=0,nao=0,sem=0,resp=0;
@@ -2083,34 +2101,57 @@ function renderRsvpPanel(){
     '<details><summary>ver mais</summary><div>'+tot+' convidados em '+CVS.length+' convites · enviados '+env+' de '+CVS.length+' · respondidos '+resp+' de '+CVS.length+'</div>'+lados+'</details>';
   var f=$("cvFiltro").value;
   var podeOrd=true;
-  var cs=CVS.slice().sort(function(a,b){var oa=typeof a.ordem==="number"?a.ordem:1e9,ob=typeof b.ordem==="number"?b.ordem:1e9;return oa!==ob?oa-ob:(a.nome||"").localeCompare(b.nome||"","pt-BR")}).filter(function(c){var r=respDe(c.id,AEV);var lf=$("cvLadoF").value;if(lf&&(lf==="sem"?!!c.lado:c.lado!==lf))return false;return f==="todos"||(f==="sem"?!r:f==="resp"?!!r:f==="env"?!!c.enviado:!c.enviado)});
-  $("rsvpRows").innerHTML=cs.length?cs.map(function(c){
+  var cs=ordenaCv(CVS).filter(function(c){var r=respDe(c.id,AEV);var lf=$("cvLadoF").value;if(lf&&(lf==="sem"?!!c.lado:c.lado!==lf))return false;var gf=$("cvGrupoF").value;if(gf&&(gf==="_"?!!gDe(c):gDe(c)!==gf))return false;return f==="todos"||(f==="sem"?!r:f==="resp"?!!r:f==="env"?!!c.enviado:!c.enviado)});
+  var gcor=function(c){var g=S.grupos.find(function(x){return x.id===gDe(c)});return g?g.cor:""};
+  var linha=function(c){
     var r=respDe(c.id,AEV);
     var pes=(c.pessoas||[]).map(function(n){var x=r&&r.respostas&&r.respostas.find(function(y){return norm(y.nome)===norm(n)});return '<div>'+(x?(x.vai?"✅ ":"❌ "):"⏳ ")+esc(n)+'</div>'}).join("");
     var nv=r?r.respostas.filter(function(x){return x.vai}).length:0;
     var quando=r&&r.respondidoEm?new Date(r.respondidoEm):null,tipTxt=quando?"Última confirmação: "+quando.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"})+" às "+quando.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+(r.manual?" (marcado por vocês)":""):"";
-    return '<tr data-cid="'+esc(c.id)+'"><td data-l="">'+(podeOrd?'<span class="alca" data-alca title="Arraste para mudar a ordem" aria-label="Arrastar para mudar a ordem">⠿</span>':'')+'<span><b>'+esc(c.nome)+'</b>'+(c.lado?'<span class="note" style="display:block;margin:0;font-size:11px">'+(c.lado==="amigos"?"amigos do casal":"lado d"+(c.lado==="noiva"?"a noiva":"o noivo"))+'</span>':'')+'</span>'+(quando?'<button type="button" class="tip" aria-label="'+esc(tipTxt)+'" title="'+esc(tipTxt)+'" data-tip="'+esc(tipTxt)+'">🕒</button>':'')+'</td><td data-l="Convite enviado?"><label class="check" style="margin:0;font-size:13px"><input type="checkbox" data-env="'+esc(c.id)+'"'+(c.enviado?" checked":"")+'> '+(c.enviado?"enviado"+(c.enviadoEm?" em "+new Date(c.enviadoEm).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}):""):"não enviado")+'</label></td><td data-l="Pessoas">'+(CV_RES?'<div><button type="button" class="btn small ghost" data-exp="'+esc(c.id)+'" aria-expanded="'+(CV_ABERTOS[c.id]?"true":"false")+'">'+(c.pessoas||[]).length+((c.pessoas||[]).length===1?' pessoa':' pessoas')+' '+(CV_ABERTOS[c.id]?'▴':'▾')+'</button>'+(CV_ABERTOS[c.id]?'<div style="margin-top:6px">'+pes+'</div>':'')+'</div>':'<div>'+pes+'</div>')+'</td><td data-l="Resposta">'+(r?'<span class="pill '+(nv?"c":"p")+'">'+nv+' de '+c.pessoas.length+' vão</span>':'<span class="pill f">sem resposta</span>')+'</td><td data-l="Telefone">'+esc(c.telefone||"—")+'</td><td data-l=""><div class="actions"><button class="btn small" data-c="link" data-id="'+esc(c.id)+'">Copiar link</button><a class="btn small ghost" target="_blank" rel="noopener" href="'+esc((c.enviado&&!r)?waLembrete(c):waLink(c))+'">'+((c.enviado&&!r)?"🔔 Lembrar":"WhatsApp")+'</a><div class="more"><button type="button" class="btn small ghost" data-more aria-label="Mais opções" aria-expanded="false">⋯</button><div class="menu" role="menu"><button type="button" role="menuitem" data-c="resp" data-id="'+esc(c.id)+'">✍️ Responder manualmente</button><button type="button" role="menuitem" data-c="hist" data-id="'+esc(c.id)+'">🕘 Ver histórico</button><button type="button" role="menuitem" data-c="edit" data-id="'+esc(c.id)+'">✏️ Editar convite</button>'+(r?'<button type="button" role="menuitem" data-c="limpa" data-id="'+esc(c.id)+'">↺ Limpar resposta</button>':'')+'<button type="button" role="menuitem" class="perigo" data-c="del" data-id="'+esc(c.id)+'">🗑 Excluir</button></div></div></div></td></tr>';
-  }).join(""):'<tr><td colspan="6" class="empty">'+(CVS.length?"Nenhum convite neste filtro.":"Nenhum convidado cadastrado para "+EVENTOS[AEV].nome+" ainda.")+'</td></tr>';
+    return '<tr data-cid="'+esc(c.id)+'"'+(gcor(c)?' data-g="1" style="--gc:'+gcor(c)+'"':'')+'><td data-l="">'+(podeOrd?'<span class="alca" data-alca title="Arraste para mudar a ordem" aria-label="Arrastar para mudar a ordem">⠿</span>':'')+'<span><b>'+esc(c.nome)+'</b>'+(c.lado?'<span class="note" style="display:block;margin:0;font-size:11px">'+(c.lado==="amigos"?"amigos do casal":"lado d"+(c.lado==="noiva"?"a noiva":"o noivo"))+'</span>':'')+'</span>'+(quando?'<button type="button" class="tip" aria-label="'+esc(tipTxt)+'" title="'+esc(tipTxt)+'" data-tip="'+esc(tipTxt)+'">🕒</button>':'')+'</td><td data-l="Convite enviado?"><label class="check" style="margin:0;font-size:13px"><input type="checkbox" data-env="'+esc(c.id)+'"'+(c.enviado?" checked":"")+'> '+(c.enviado?"enviado"+(c.enviadoEm?" em "+new Date(c.enviadoEm).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}):""):"não enviado")+'</label></td><td data-l="Pessoas">'+(CV_RES?'<div><button type="button" class="btn small ghost" data-exp="'+esc(c.id)+'" aria-expanded="'+(CV_ABERTOS[c.id]?"true":"false")+'">'+(c.pessoas||[]).length+((c.pessoas||[]).length===1?' pessoa':' pessoas')+' '+(CV_ABERTOS[c.id]?'▴':'▾')+'</button>'+(CV_ABERTOS[c.id]?'<div style="margin-top:6px">'+pes+'</div>':'')+'</div>':'<div>'+pes+'</div>')+'</td><td data-l="Resposta">'+(r?'<span class="pill '+(nv?"c":"p")+'">'+nv+' de '+c.pessoas.length+' vão</span>':'<span class="pill f">sem resposta</span>')+'</td><td data-l="Telefone">'+esc(c.telefone||"—")+'</td><td data-l=""><div class="actions"><button class="btn small" data-c="link" data-id="'+esc(c.id)+'">Copiar link</button><a class="btn small ghost" target="_blank" rel="noopener" href="'+esc((c.enviado&&!r)?waLembrete(c):waLink(c))+'">'+((c.enviado&&!r)?"🔔 Lembrar":"WhatsApp")+'</a><div class="more"><button type="button" class="btn small ghost" data-more aria-label="Mais opções" aria-expanded="false">⋯</button><div class="menu" role="menu"><button type="button" role="menuitem" data-c="resp" data-id="'+esc(c.id)+'">✍️ Responder manualmente</button><button type="button" role="menuitem" data-c="hist" data-id="'+esc(c.id)+'">🕘 Ver histórico</button><button type="button" role="menuitem" data-c="edit" data-id="'+esc(c.id)+'">✏️ Editar convite</button>'+(r?'<button type="button" role="menuitem" data-c="limpa" data-id="'+esc(c.id)+'">↺ Limpar resposta</button>':'')+'<button type="button" role="menuitem" class="perigo" data-c="del" data-id="'+esc(c.id)+'">🗑 Excluir</button></div></div></div></td></tr>';
+  };
+  var filtrando=f!=="todos"||$("cvLadoF").value||$("cvGrupoF").value,html="";
+  if(!S.grupos.length){html=cs.map(linha).join("")}
+  else{var bl=gruposOrd().map(function(g){return {g:g,m:cs.filter(function(c){return gDe(c)===g.id})}});bl.push({g:null,m:cs.filter(function(c){return !gDe(c)})});
+    bl.forEach(function(b){if(filtrando&&!b.m.length)return;html+=cabGrupo(b.g,b.m)+(CV_GF[b.g?b.g.id:"_"]?"":b.m.map(linha).join(""))})}
+  $("rsvpRows").innerHTML=html||'<tr><td colspan="6" class="empty">'+(CVS.length?"Nenhum convite neste filtro.":"Nenhum convidado cadastrado para "+EVENTOS[AEV].nome+" ainda.")+'</td></tr>';
 }
 $("cvFiltro").addEventListener("change",renderRsvpPanel);
+$("cvGrupoF").addEventListener("change",renderRsvpPanel);
+function salvarSeq(lista,fn,ok){var p=Promise.resolve();lista.forEach(function(m){p=p.then(function(){return fn(m)})});p.then(function(){toast(ok)},function(){toast("Não consegui salvar a ordem")})}
 $("rsvpRows").addEventListener("pointerdown",function(e){
-  var h=e.target.closest("[data-alca]");if(!h)return;e.preventDefault();
-  var tb=$("rsvpRows"),tr=h.closest("tr");tr.classList.add("arrastando");
-    var mv=function(ev){var rows=[].slice.call(tb.querySelectorAll("tr[data-cid]"));
-    for(var i=0;i<rows.length;i++){var r=rows[i];if(r===tr)continue;var b=r.getBoundingClientRect();
-      if(ev.clientY>=b.top&&ev.clientY<=b.bottom){var meio=b.top+b.height/2;if(ev.clientY<meio)tb.insertBefore(tr,r);else tb.insertBefore(tr,r.nextSibling);break}}
-    var vb=window.innerHeight;if(ev.clientY<60)window.scrollBy(0,-12);else if(ev.clientY>vb-60)window.scrollBy(0,12)};
-  var up=function(){document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);tr.classList.remove("arrastando");
-    var ids=[].slice.call(tb.querySelectorAll("tr[data-cid]")).map(function(r){return r.dataset.cid});
-    var cmp=function(x,y){var oa=typeof x.ordem==="number"?x.ordem:1e9,ob=typeof y.ordem==="number"?y.ordem:1e9;return oa!==ob?oa-ob:(x.nome||"").localeCompare(y.nome||"","pt-BR")};
-    var G=S.convidados.filter(function(c){return cvEvs(c).indexOf(AEV)>=0}).sort(cmp);
-    var vis={};ids.forEach(function(id){vis[id]=1});var k=0;
-    var nova=G.map(function(c){if(!vis[c.id])return c;var nid=ids[k++];return S.convidados.find(function(x){return x.id===nid})});
-    var mudou=[];nova.forEach(function(c,i){if(c.ordem!==i)mudou.push([c,i])});
-    if(!mudou.length)return;
-    var p=Promise.resolve();mudou.forEach(function(m){p=p.then(function(){var d=Object.assign({},m[0],{ordem:m[1]});delete d.id;return saveConvite(m[0].id,d)})});
-    p.then(function(){toast("Ordem salva")},function(){toast("Não consegui salvar a ordem")})};
+  var hr=e.target.closest("[data-alca]"),hg=e.target.closest("[data-alcag]");if(!hr&&!hg)return;e.preventDefault();
+  var tb=$("rsvpRows"),tr=(hr||hg).closest("tr"),isG=!!hg;
+  var bloco=function(h){var a=[h],n=h.nextElementSibling;while(n&&!n.classList.contains("grp-h")){a.push(n);n=n.nextElementSibling}return a};
+  var mover=isG?bloco(tr):[tr];mover.forEach(function(x){x.classList.add("arrastando")});
+  var mv=function(ev){var y=ev.clientY;
+    if(!isG){var rows=[].slice.call(tb.querySelectorAll("tr"));
+      for(var i=0;i<rows.length;i++){var r=rows[i];if(r===tr)continue;var b=r.getBoundingClientRect();
+        if(y>=b.top&&y<=b.bottom){if(r.classList.contains("grp-h"))tb.insertBefore(tr,r.nextSibling);else if(y<b.top+b.height/2)tb.insertBefore(tr,r);else tb.insertBefore(tr,r.nextSibling);break}}}
+    else{var hs=[].slice.call(tb.querySelectorAll("tr.grp-h"));
+      for(var j=0;j<hs.length;j++){var h2=hs[j];if(h2===tr)continue;var bl=bloco(h2),top=h2.getBoundingClientRect().top,bot=bl[bl.length-1].getBoundingClientRect().bottom;
+        if(y>=top&&y<=bot){var antes=!!(tr.compareDocumentPosition(h2)&Node.DOCUMENT_POSITION_FOLLOWING),mid=(top+bot)/2;
+          if(antes&&y>=mid&&h2.dataset.gid){var ref=bl[bl.length-1].nextSibling;mover.forEach(function(x){tb.insertBefore(x,ref)})}
+          else if(!antes&&y<mid){mover.forEach(function(x){tb.insertBefore(x,h2)})}
+          break}}}
+    var vb=window.innerHeight;if(y<60)window.scrollBy(0,-12);else if(y>vb-60)window.scrollBy(0,12)};
+  var up=function(){document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);mover.forEach(function(x){x.classList.remove("arrastando")});
+    var cur="",D=[],gdom=[];
+    [].slice.call(tb.children).forEach(function(r){if(r.classList.contains("grp-h")){cur=r.dataset.gid;if(cur)gdom.push(cur)}else if(r.dataset.cid)D.push({id:r.dataset.cid,g:cur})});
+    if(isG){var G=gruposOrd(),vis={};gdom.forEach(function(id){vis[id]=1});var k=0;
+      var N=G.map(function(g){if(!vis[g.id])return g;var nid=gdom[k++];return S.grupos.find(function(x){return x.id===nid})});
+      var mud=[];N.forEach(function(g,i){if(g.ordem!==i)mud.push([g,i])});if(!mud.length)return;
+      salvarSeq(mud,function(m){var d=Object.assign({},m[0],{ordem:m[1]});delete d.id;return saveGrupo(m[0].id,d)},"Ordem dos grupos salva");return}
+    var L=ordenaCv(S.convidados.filter(function(c){return cvEvs(c).indexOf(AEV)>=0})),vd={};D.forEach(function(d){vd[d.id]=d});var k2=0;
+    var N2=L.map(function(c){if(!vd[c.id])return c;var nid=D[k2++].id;return S.convidados.find(function(x){return x.id===nid})});
+    var mu=[];N2.forEach(function(c,i){var g=vd[c.id]?vd[c.id].g:gDe(c);if(c.ordem!==i||(c.grupo||"")!==g)mu.push([c,i,g])});if(!mu.length)return;
+    salvarSeq(mu,function(m){var d=Object.assign({},m[0],{ordem:m[1],grupo:m[2]});delete d.id;return saveConvite(m[0].id,d)},"Ordem salva")};
   document.addEventListener("pointermove",mv);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",up)});
+$("rsvpRows").addEventListener("click",function(e){
+  var t=e.target.closest("[data-gtoggle]");if(t){var k=t.dataset.gtoggle;CV_GF[k]=!CV_GF[k];try{localStorage.setItem("cvGFech",JSON.stringify(CV_GF))}catch(x){}renderRsvpPanel();return}
+  var b=e.target.closest("[data-gid][data-c]");if(!b)return;var g=S.grupos.find(function(x){return x.id===b.dataset.gid});if(!g)return;
+  if(b.dataset.c==="gedit"){abrirGrupo(g);return}
+  if(b.dataset.c==="del"){if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Confirmar exclusão";return}remover("grupos",g.id).then(function(){toast("Grupo excluído — os convites ficaram sem grupo")})}});
 $("cvResumo").addEventListener("click",function(){CV_RES=!CV_RES;try{localStorage.setItem("cvResumo",CV_RES?"1":"0")}catch(e){}renderRsvpPanel()});
 $("rsvpRows").addEventListener("click",function(e){var b=e.target.closest("[data-exp]");if(!b)return;var id=b.dataset.exp;CV_ABERTOS[id]=!CV_ABERTOS[id];renderRsvpPanel()});
 function esOrdenada(){return S.espera.slice().sort(function(a,b){return (a.ordem||0)-(b.ordem||0)})}
@@ -2174,11 +2215,11 @@ $("cvForm").addEventListener("submit",function(e){
   var id=$("cvId").value||(slug(nome)+"-"+uid().slice(-4));
   var evs=getCvEvs();if(!evs.length)return toast("Marque pelo menos um evento");
   var antigo=S.convidados.find(function(x){return x.id===id})||{};
-  saveConvite(id,{nome:nome,pessoas:pessoas,telefone:$("cvTel").value.trim(),eventos:evs,enviado:!!antigo.enviado,enviadoEm:antigo.enviadoEm||"",lado:$("cvLado").value,codigo:antigo.codigo||novoCodigo()}).then(function(){toast($("cvId").value?"Convite atualizado":"Convite adicionado");resetCv()});
+  saveConvite(id,{nome:nome,pessoas:pessoas,telefone:$("cvTel").value.trim(),eventos:evs,enviado:!!antigo.enviado,enviadoEm:antigo.enviadoEm||"",lado:$("cvLado").value,grupo:$("cvGrupo").value,ordem:antigo.ordem,codigo:antigo.codigo||novoCodigo()}).then(function(){toast($("cvId").value?"Convite atualizado":"Convite adicionado");resetCv()});
 });
 $("cvImport").addEventListener("click",function(){
   var linhas=$("cvBulk").value.split("\n").map(function(x){return x.trim()}).filter(Boolean);if(!linhas.length)return toast("Cole as linhas primeiro");
-  var lista=linhas.map(function(l){var i=l.indexOf(":");var nome=i>=0?l.slice(0,i).trim():l,pes=i>=0?l.slice(i+1).split(/[,;]/).map(function(x){return x.trim()}).filter(Boolean):[l];return {nome:nome,pessoas:pes.length?pes:[nome],telefone:"",eventos:[AEV],lado:$("cvBulkLado").value,codigo:novoCodigo()}});
+  var lista=linhas.map(function(l){var i=l.indexOf(":");var nome=i>=0?l.slice(0,i).trim():l,pes=i>=0?l.slice(i+1).split(/[,;]/).map(function(x){return x.trim()}).filter(Boolean):[l];return {nome:nome,pessoas:pes.length?pes:[nome],telefone:"",eventos:[AEV],lado:$("cvBulkLado").value,grupo:$("cvBulkGrupo").value,codigo:novoCodigo()}});
   var n=0;(function next(){if(n>=lista.length){toast(lista.length+" convite(s) importado(s)");$("cvBulk").value="";return}var c=lista[n++];saveConvite(slug(c.nome)+"-"+uid().slice(-4),c).then(next,function(){toast("Parou no convite "+n+" — tente de novo")})})();
 });
 $("rsvpRows").addEventListener("click",function(e){
@@ -2186,7 +2227,7 @@ $("rsvpRows").addEventListener("click",function(e){
   if(a==="link"){var l=linkConvite(c);try{navigator.clipboard.writeText(l).then(function(){toast("Link copiado: "+l)},function(){toast(l)})}catch(x){toast(l)}return}
   if(a==="resp"){abrirManual(c);return}
   if(a==="hist"){verHist(c);return}
-  if(a==="edit"){$("cvId").value=c.id;$("cvNome").value=c.nome;$("cvTel").value=c.telefone||"";$("cvPessoas").value=(c.pessoas||[]).join("\n");setCvEvs(cvEvs(c));$("cvLado").value=c.lado||"";$("cvTitle").textContent="Editar convite";$("cvCancel").hidden=false;$("cvSave").textContent="Salvar alterações";abrirPop("cv");return}
+  if(a==="edit"){$("cvId").value=c.id;$("cvNome").value=c.nome;$("cvTel").value=c.telefone||"";$("cvPessoas").value=(c.pessoas||[]).join("\n");setCvEvs(cvEvs(c));$("cvLado").value=c.lado||"";$("cvGrupo").value=gDe(c);$("cvTitle").textContent="Editar convite";$("cvCancel").hidden=false;$("cvSave").textContent="Salvar alterações";abrirPop("cv");return}
   if(!b.dataset.armed){b.dataset.armed="1";b.textContent=a==="del"?"Confirmar exclusão":"Confirmar limpeza";return}
   var rr=respDe(c.id,AEV);
   if(a==="limpa"&&rr){logHist(c.id,{em:new Date().toISOString(),por:"noivos",limpou:true,mudancas:[]})}
@@ -2280,11 +2321,22 @@ function showSec(sec){SEC=sec;try{sessionStorage.setItem("noivosSec",sec)}catch(
   if(sec==="config")fillCfgForm();}
 $("subtabs").addEventListener("click",function(e){var b=e.target.closest("button[data-sec]");if(b){showSec(b.dataset.sec);window.scrollTo(0,0)}});
 (function(){
-  var cvf=$("cvForm"),bc=document.createElement("div");bc.style.cssText="margin-bottom:12px";bc.innerHTML='<button class="btn" type="button" id="novoCv">+ Novo convite</button>';cvf.parentNode.insertBefore(bc,cvf);
+  var cvf=$("cvForm"),bc=document.createElement("div");bc.style.cssText="margin-bottom:12px";bc.innerHTML='<button class="btn" type="button" id="novoCv">+ Novo convite</button> <button class="btn ghost" type="button" id="novoGp">+ Novo grupo</button>';cvf.parentNode.insertBefore(bc,cvf);
   var esf=$("esForm"),be=document.createElement("div");be.style.cssText="margin-bottom:12px";be.innerHTML='<button class="btn" type="button" id="novoEs">+ Adicionar à lista de espera</button>';esf.parentNode.insertBefore(be,esf);
+  var gpf=document.createElement("form");gpf.id="gpForm";gpf.innerHTML='<h3 class="serif" id="gpTitle">Novo grupo</h3><input type="hidden" id="gpId"><label class="f" for="gpNome">Nome do grupo</label><input class="in" id="gpNome" required maxlength="60" placeholder="Ex.: Tios do Rock"><label class="f">Cor</label><div class="cores" id="gpCores"></div><div class="actions" style="margin-top:10px"><button class="btn" type="submit">Salvar grupo</button></div>';document.body.appendChild(gpf);
+  var CORES=["#c0392b","#d35400","#b7950b","#1e8449","#117a8b","#2e5fa3","#6c3483","#a04668","#5d6d7e"];window.GP_COR=CORES[0];
+  $("gpCores").innerHTML=CORES.map(function(c){return '<button type="button" data-cor="'+c+'" style="background:'+c+'" aria-label="Cor '+c+'"></button>'}).join("");
+  var marca=function(){[].forEach.call($("gpCores").children,function(b){b.classList.toggle("on",b.dataset.cor===window.GP_COR)})};marca();
+  $("gpCores").addEventListener("click",function(e){var b=e.target.closest("[data-cor]");if(b){window.GP_COR=b.dataset.cor;marca()}});
+  window.abrirGrupo=function(g){$("gpId").value=g?g.id:"";$("gpNome").value=g?g.nome:"";window.GP_COR=g?g.cor:CORES[S.grupos.length%CORES.length];$("gpTitle").textContent=g?"Editar grupo":"Novo grupo";marca();abrirPop("gp")};
+  gpf.addEventListener("submit",function(e){e.preventDefault();var nome=$("gpNome").value.trim();if(!nome)return;var id=$("gpId").value||("g-"+slug(nome)+"-"+uid().slice(-4)),ex=S.grupos.find(function(x){return x.id===id});
+    var mx=S.grupos.reduce(function(m,x){return Math.max(m,x.ordem||0)},0);
+    saveGrupo(id,{nome:nome,cor:window.GP_COR,ordem:ex?ex.ordem:mx+1}).then(function(){toast(ex?"Grupo atualizado":"Grupo criado");fecharPop("gp")})});
+  makePop("gp",gpf);
   makePop("item",$("itemBox"));makePop("cv",cvf);makePop("es",esf);
   $("novoItem").addEventListener("click",function(){resetItemForm();abrirPop("item")});
   $("novoCv").addEventListener("click",function(){resetCv();abrirPop("cv")});
+  $("novoGp").addEventListener("click",function(){window.abrirGrupo(null)});
   $("novoEs").addEventListener("click",function(){resetEs();abrirPop("es")});
 })();
 $("msgWaPadrao").addEventListener("click",function(){$("cMsgWa").value=MSG_WA_PADRAO});
@@ -2333,7 +2385,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&POPS)Object
 function renderAll(){renderHero();renderFilters();renderGrid();renderPanel();renderRsvpPanel();renderEspera()}
 
 // ---------- persistência (Cloudflare) ----------
-var COL={items:"itens",gifts:"gifts",rsvp:"rsvp",convidados:"convites",historico:"historico",espera:"espera"};
+var COL={items:"itens",gifts:"gifts",rsvp:"rsvp",convidados:"convites",historico:"historico",espera:"espera",grupos:"grupos"};
 function api(metodo,caminho,corpo){
   var h={"content-type":"application/json"};if(TOKEN)h.authorization="Bearer "+TOKEN;
   return fetch(caminho,{method:metodo,headers:h,body:corpo===undefined?undefined:JSON.stringify(corpo)}).then(function(r){
@@ -2353,6 +2405,7 @@ function saveGift(id,g){return salvar("gifts",id,g)}
 function delGift(id){return remover("gifts",id)}
 function saveRsvp(id,d){return salvar("rsvp",id,d)}
 function saveConvite(id,d){return salvar("convidados",id,d)}
+function saveGrupo(id,d){return salvar("grupos",id,d)}
 function histDe(cvId){var h=S.hist.find(function(x){return x.id===cvId});return (h&&h.itens)||[]}
 function logHist(cvId,entrada){var itens=histDe(cvId).concat([entrada]).slice(-60);return salvar("historico",cvId,{itens:itens}).catch(function(){})}
 function diffResp(antes,depois){var ant=(antes&&antes.respostas)||[];return depois.map(function(r){var a=ant.find(function(x){return norm(x.nome)===norm(r.nome)});var de=a?(a.vai?"vai":"não vai"):"—",para=r.vai?"vai":"não vai";return de===para?null:{nome:r.nome,de:de,para:para}}).filter(Boolean)}
@@ -2369,14 +2422,14 @@ function carregarPublico(){return api("GET","/api/publico").then(function(r){
 function carregarConvite(){if(!CONVID||ADMIN)return Promise.resolve();
   return api("GET","/api/convite/"+encodeURIComponent(CONVID)).then(function(r){S.convidados=[r.convite];S.rsvp=r.resposta?[Object.assign({conviteId:r.convite.id,evento:"casamento"},r.resposta)]:[]},function(){S.convidados=[];S.rsvp=[]})}
 function carregarAdmin(){return api("GET","/api/admin/tudo").then(function(r){ADMIN=true;
-  S.cfg=Object.assign({},DEMO_CFG,r.cfg);delete S.cfg.id;S.items=r.itens;S.gifts=r.gifts;S.convidados=r.convites;S.rsvp=r.rsvp;S.hist=r.historico;S.espera=r.espera;renderAll();if(!$("tab-painel").hidden)fillCfgForm()})}
+  S.cfg=Object.assign({},DEMO_CFG,r.cfg);delete S.cfg.id;S.items=r.itens;S.gifts=r.gifts;S.convidados=r.convites;S.rsvp=r.rsvp;S.hist=r.historico;S.espera=r.espera;S.grupos=r.grupos||[];renderAll();if(!$("tab-painel").hidden)fillCfgForm()})}
 window.addEventListener("hashchange",function(){if(location.hash.indexOf("#c-")===0&&!ADMIN)carregarConvite().then(renderAll)});
 
 // ---------- exportar planilha (CSV para Excel/Google Planilhas) ----------
 function baixarCSV(nome,linhas){var csv="﻿"+linhas.map(function(l){return l.map(function(v){v=String(v==null?"":v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(";")}).join("\r\n");
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
-function exportarConvidados(){var L=[["Convite","Lado","Pessoa","Resposta","Telefone","Convite enviado","Link"]];
-  S.convidados.forEach(function(c){var r=respDe(c.id,"casamento");(c.pessoas||[]).forEach(function(n){var x=r&&r.respostas&&r.respostas.find(function(y){return norm(y.nome)===norm(n)});L.push([c.nome,({noiva:"Noiva",noivo:"Noivo",amigos:"Amigos"})[c.lado]||"",n,x?(x.vai?"vai":"não vai"):"sem resposta",c.telefone||"",c.enviado?"sim":"não",linkConvite(c)])})});
+function exportarConvidados(){var L=[["Convite","Grupo","Lado","Pessoa","Resposta","Telefone","Convite enviado","Link"]];
+  S.convidados.forEach(function(c){var r=respDe(c.id,"casamento");(c.pessoas||[]).forEach(function(n){var x=r&&r.respostas&&r.respostas.find(function(y){return norm(y.nome)===norm(n)});L.push([c.nome,(function(){var g=S.grupos.find(function(x){return x.id===gDe(c)});return g?g.nome:""})(),({noiva:"Noiva",noivo:"Noivo",amigos:"Amigos"})[c.lado]||"",n,x?(x.vai?"vai":"não vai"):"sem resposta",c.telefone||"",c.enviado?"sim":"não",linkConvite(c)])})});
   baixarCSV("convidados.csv",L)}
 function exportarPresentes(){var L=[["Data","Convidado","Presente","Qtd","Forma","Valor","Status","Agradecido","Telefone","Recado"]];
   S.gifts.slice().sort(function(a,b){return (a.criadoEm||"").localeCompare(b.criadoEm||"")}).forEach(function(g){L.push([g.criadoEm?new Date(g.criadoEm).toLocaleString("pt-BR"):"",g.nome,g.itemNome,g.qtd||1,g.metodo==="pix"?"Pix":g.metodo==="cartao"?"Cartão":"Físico",String(g.valor||0).replace(".",","),g.status,g.agradecido?"sim":"não",g.telefone||"",g.mensagem||""])});
