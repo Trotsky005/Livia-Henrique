@@ -2082,7 +2082,7 @@ function renderRsvpPanel(){
     '<div class="linha">✅ '+sim+' confirmados · ❌ '+nao+' não vão · ⏳ '+sem+' sem resposta</div>'+
     '<details><summary>ver mais</summary><div>'+tot+' convidados em '+CVS.length+' convites · enviados '+env+' de '+CVS.length+' · respondidos '+resp+' de '+CVS.length+'</div>'+lados+'</details>';
   var f=$("cvFiltro").value;
-  var podeOrd=f==="todos"&&!$("cvLadoF").value;
+  var podeOrd=true;
   var cs=CVS.slice().sort(function(a,b){var oa=typeof a.ordem==="number"?a.ordem:1e9,ob=typeof b.ordem==="number"?b.ordem:1e9;return oa!==ob?oa-ob:(a.nome||"").localeCompare(b.nome||"","pt-BR")}).filter(function(c){var r=respDe(c.id,AEV);var lf=$("cvLadoF").value;if(lf&&(lf==="sem"?!!c.lado:c.lado!==lf))return false;return f==="todos"||(f==="sem"?!r:f==="resp"?!!r:f==="env"?!!c.enviado:!c.enviado)});
   $("rsvpRows").innerHTML=cs.length?cs.map(function(c){
     var r=respDe(c.id,AEV);
@@ -2102,8 +2102,11 @@ $("rsvpRows").addEventListener("pointerdown",function(e){
     var vb=window.innerHeight;if(ev.clientY<60)window.scrollBy(0,-12);else if(ev.clientY>vb-60)window.scrollBy(0,12)};
   var up=function(){document.removeEventListener("pointermove",mv);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",up);tr.classList.remove("arrastando");
     var ids=[].slice.call(tb.querySelectorAll("tr[data-cid]")).map(function(r){return r.dataset.cid});
-    // lista completa (todos os convites do evento) na nova ordem: os visíveis são todos, pois o arrasto só existe sem filtro
-    var mudou=[];ids.forEach(function(id,i){var c=S.convidados.find(function(x){return x.id===id});if(c&&c.ordem!==i)mudou.push([c,i])});
+    var cmp=function(x,y){var oa=typeof x.ordem==="number"?x.ordem:1e9,ob=typeof y.ordem==="number"?y.ordem:1e9;return oa!==ob?oa-ob:(x.nome||"").localeCompare(y.nome||"","pt-BR")};
+    var G=S.convidados.filter(function(c){return cvEvs(c).indexOf(AEV)>=0}).sort(cmp);
+    var vis={};ids.forEach(function(id){vis[id]=1});var k=0;
+    var nova=G.map(function(c){if(!vis[c.id])return c;var nid=ids[k++];return S.convidados.find(function(x){return x.id===nid})});
+    var mudou=[];nova.forEach(function(c,i){if(c.ordem!==i)mudou.push([c,i])});
     if(!mudou.length)return;
     var p=Promise.resolve();mudou.forEach(function(m){p=p.then(function(){var d=Object.assign({},m[0],{ordem:m[1]});delete d.id;return saveConvite(m[0].id,d)})});
     p.then(function(){toast("Ordem salva")},function(){toast("Não consegui salvar a ordem")})};
