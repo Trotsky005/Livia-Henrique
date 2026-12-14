@@ -106,10 +106,19 @@ function usoDosItens(gifts) {
   }
   return uso;
 }
-function prazoEncerrado(cfg) {
-  if (!cfg.rsvpPrazo) return false;
+function prazoEncerrado(cfg, ev) {
+  const prazo = ev === "cha" ? ((cfg.eventos || {}).cha || {}).rsvpPrazo : cfg.rsvpPrazo;
+  if (!prazo) return false;
   // fim do dia do prazo no horário de Brasília (UTC-3)
-  return Date.now() > new Date(cfg.rsvpPrazo + "T23:59:59-03:00").getTime();
+  return Date.now() > new Date(prazo + "T23:59:59-03:00").getTime();
+}
+const eventoDe = (cv) => ((cv.eventos || [])[0] === "cha" ? "cha" : "casamento");
+const CAMPOS_CHA = ["data", "hora", "local", "endereco", "rsvpPrazo", "mensagem", "entrega", "imagem"];
+function chaPublico(cfg) {
+  const e = (cfg.eventos || {}).cha || {};
+  const o = {};
+  for (const k of CAMPOS_CHA) if (e[k] !== undefined) o[k] = e[k];
+  return o;
 }
 async function conviteDoCodigo(db, codigo) {
   codigo = texto(codigo, 40);
@@ -165,18 +174,25 @@ export async function onRequest(context) {
   try {
     // ===== público =====
     if (metodo === "GET" && partes[0] === "publico") {
-      const [cfg, itens, gifts] = await Promise.all([config(db), listar(db, "itens"), listar(db, "gifts")]);
+      const [cfg, itens0, gifts] = await Promise.all([config(db), listar(db, "itens"), listar(db, "gifts")]);
       const pub = {};
       for (const k of CFG_PUBLICO) if (cfg[k] !== undefined) pub[k] = cfg[k];
-      return json({ cfg: pub, itens, uso: usoDosItens(gifts) });
+      // os presentes e dados do chá só aparecem para quem tem o link de um convite do chá
+      const cv = await conviteDoCodigo(db, url.searchParams.get("c"));
+      const temCha = !!cv && eventoDe(cv) === "cha";
+      if (temCha) pub.eventos = { cha: chaPublico(cfg) };
+      const itens = itens0.filter((i) => (i.evento === "cha" ? temCha : true));
+      const ids = new Set(itens.map((i) => i.id));
+      return json({ cfg: pub, itens, uso: usoDosItens(gifts.filter((g) => ids.has(g.itemId))) });
     }
 
     if (metodo === "GET" && partes[0] === "convite" && partes[1]) {
       const cv = await conviteDoCodigo(db, partes[1]);
       if (!cv) return erro("Convite não encontrado.", 404);
-      const resp = await pegar(db, "rsvp", cv.id + "__casamento");
+      const ev = eventoDe(cv);
+      const resp = await pegar(db, "rsvp", cv.id + "__" + ev);
       return json({
-        convite: { id: cv.id, codigo: cv.codigo || cv.id, nome: cv.nome, pessoas: cv.pessoas || [] },
+        convite: { id: cv.id, codigo: cv.codigo || cv.id, nome: cv.nome, pessoas: cv.pessoas || [], evento: ev, eventos: [ev] },
         resposta: resp ? { id: resp.id, respostas: resp.respostas || [], respondidoEm: resp.respondidoEm } : null,
       });
     }
@@ -184,9 +200,10 @@ export async function onRequest(context) {
     if (metodo === "POST" && partes[0] === "confirmar") {
       const b = await lerCorpo(request);
       const cfg = await config(db);
-      if (prazoEncerrado(cfg)) return erro("O prazo de confirmação terminou.", 403);
       const cv = await conviteDoCodigo(db, b.codigo);
       if (!cv) return erro("Convite não encontrado.", 404);
+      const ev = eventoDe(cv);
+      if (prazoEncerrado(cfg, ev)) return erro("O prazo de confirmação terminou.", 403);
       const pessoas = cv.pessoas || [];
       const recebidas = Array.isArray(b.respostas) ? b.respostas : [];
       const respostas = pessoas.map((n) => {
@@ -194,10 +211,10 @@ export async function onRequest(context) {
         return r ? { nome: n, vai: !!r.vai } : null;
       });
       if (respostas.some((r) => !r)) return erro("Marque Vai ou Não vai para cada pessoa.");
-      const id = cv.id + "__casamento";
+      const id = cv.id + "__" + ev;
       const antes = await pegar(db, "rsvp", id);
       const quando = agora();
-      const doc = await gravar(db, "rsvp", id, { conviteId: cv.id, convite: cv.nome, evento: "casamento", respostas, respondidoEm: quando });
+      const doc = await gravar(db, "rsvp", id, { conviteId: cv.id, convite: cv.nome, evento: ev, respostas, respondidoEm: quando });
       // histórico
       const ant = (antes && antes.respostas) || [];
       const mudancas = respostas.map((r) => {
@@ -217,6 +234,10 @@ export async function onRequest(context) {
       const b = await lerCorpo(request);
       const item = await pegar(db, "itens", texto(b.itemId, 80));
       if (!item) return erro("Presente não encontrado.", 404);
+      if (item.evento === "cha") {
+        const cvc = await conviteDoCodigo(db, b.codigo);
+        if (!cvc || eventoDe(cvc) !== "cha") return erro("Presente não encontrado.", 404);
+      }
       const metodoPg = ["pix", "cartao", "fisico"].includes(b.metodo) ? b.metodo : null;
       if (!metodoPg) return erro("Forma de pagamento inválida.");
       if (metodoPg === "fisico" && !item.fisico) return erro("Este presente não aceita presente físico.");
@@ -236,7 +257,7 @@ export async function onRequest(context) {
       const valor = metodoPg === "pix" ? base : metodoPg === "cartao" ? Math.round(base * (1 + (Number(cfg.acrescimo) || 0) / 100) * 100) / 100 : 0;
       const g = {
         itemId: item.id, itemNome: item.nome, qtd, valor, metodo: metodoPg, nome, telefone: metodoPg === "fisico" ? telefone : "",
-        mensagem: texto(b.mensagem, 500), status: metodoPg === "fisico" ? "reservado" : "pendente", criadoEm: agora(), evento: "casamento",
+        mensagem: texto(b.mensagem, 500), status: metodoPg === "fisico" ? "reservado" : "pendente", criadoEm: agora(), evento: item.evento === "cha" ? "cha" : "casamento",
       };
       await gravar(db, "gifts", idAleatorio(14), g);
       return json({ ok: true });
@@ -286,7 +307,15 @@ export async function onRequest(context) {
       if (metodo === "PUT") {
         const b = await lerCorpo(request);
         if (typeof b !== "object" || Array.isArray(b) || !b) return erro("Dados inválidos.");
-        if (col === "config") { delete b.senhaHash; }
+        if (col === "config") {
+          delete b.senhaHash;
+          const ch = b.eventos && b.eventos.cha;
+          if (ch && typeof ch.imagem === "string" && ch.imagem.startsWith("data:")) {
+            const u = await guardarFoto(db, ch.imagem);
+            if (!u) return erro("Não consegui salvar a imagem do chá. Tente uma imagem menor.");
+            ch.imagem = u;
+          }
+        }
         if (col === "itens" && typeof b.imagem === "string" && b.imagem.startsWith("data:")) {
           const u = await guardarFoto(db, b.imagem);
           if (!u) return erro("Não consegui salvar essa foto. Tente uma imagem menor.");
@@ -307,5 +336,42 @@ export async function onRequest(context) {
     if (e && e.message === "grande") return erro("Envio grande demais.", 413);
     if (e instanceof SyntaxError) return erro("Dados inválidos.");
     return erro("Erro no servidor. Tente de novo.", 500);
+  }
+}
+
+
+// ---------- página do convite do chá (prévia do WhatsApp com a arte do chá) ----------
+export async function paginaCha(request, env) {
+  const url = new URL(request.url);
+  const base = await env.ASSETS.fetch(new Request(new URL("/", url).toString(), { headers: request.headers }));
+  try {
+    const db = env.DB;
+    if (!db) return base;
+    await prepararBanco(db);
+    const codigo = decodeURIComponent(url.pathname.split("/")[2] || "");
+    const cv = await conviteDoCodigo(db, codigo);
+    if (!cv || eventoDe(cv) !== "cha") return base;
+    const cfg = await config(db);
+    const ch = (cfg.eventos || {}).cha || {};
+    const casal = cfg.casal || "";
+    const img = ch.imagem ? (ch.imagem.startsWith("http") ? ch.imagem : url.origin + ch.imagem) : "";
+    const titulo = "Chá de panela e bar" + (casal ? " · " + casal : "");
+    const desc = (casal ? casal + " convidam" : "Convite") + " para o chá de panela e bar. Toque para abrir o seu convite.";
+    const meta = (prop, valor) => ({ element(e) { e.setAttribute("content", valor); } });
+    let rw = new HTMLRewriter()
+      .on('meta[property="og:title"]', meta("t", titulo))
+      .on('meta[property="og:description"]', meta("d", desc));
+    if (img) {
+      rw = rw.on('meta[property="og:image"]', meta("i", img))
+        .on('meta[property="og:image:width"]', { element(e) { e.remove(); } })
+        .on('meta[property="og:image:height"]', { element(e) { e.remove(); } })
+        .on('meta[property="og:image:type"]', { element(e) { e.remove(); } });
+    }
+    const r = rw.transform(base);
+    const h = new Headers(r.headers);
+    h.set("cache-control", "no-store");
+    return new Response(r.body, { status: 200, headers: h });
+  } catch (e) {
+    return base;
   }
 }

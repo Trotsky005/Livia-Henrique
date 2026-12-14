@@ -29,6 +29,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 .serif{font-family:"Cormorant Garamond",Georgia,serif}
 .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
 header.hero{text-align:center;padding:8px 20px 30px}
+.hero-art.custom{aspect-ratio:auto;object-fit:contain;max-height:560px}
 .hero-art{display:block;width:100%;max-width:700px;margin:0 auto;aspect-ratio:692/552;object-fit:cover;
   -webkit-mask-image:linear-gradient(to bottom,#000 72%,transparent 100%),linear-gradient(to right,transparent 0,#000 6%,#000 94%,transparent 100%);
   -webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,#000 72%,transparent 100%),linear-gradient(to right,transparent 0,#000 6%,#000 94%,transparent 100%);mask-composite:intersect}
@@ -44,7 +45,7 @@ header.hero{text-align:center;padding:8px 20px 30px}
 .hero .local a{font-size:12px;color:var(--accent);margin-left:6px}
 .orn{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--gold);margin:18px auto 0;max-width:260px}
 .orn:before,.orn:after{content:"";flex:1;height:1px;background:linear-gradient(to right,transparent,var(--gold),transparent)}
-body.ev-chapanela{--accent:#c0704a;--accent-soft:#fbeee5;--olive:#b8653f;--gold:#d99a5b;--gold-soft:#fdf1e6}
+body.ev-cha{--accent:#c0704a;--accent-soft:#fbeee5;--olive:#b8653f;--gold:#d99a5b;--gold-soft:#fdf1e6}
 body.ev-chabar{--accent:#7a2f3b;--accent-soft:#f5e9eb;--olive:#7a2f3b;--gold:#b88a3e;--gold-soft:#f8efdf}
 .hero .count{display:inline-flex;gap:18px;margin-top:18px}
 .hero .count div{min-width:58px}
@@ -317,8 +318,7 @@ input[type=file]{max-width:100%}
     </nav>
     <div class="evsel" id="evsel"><span class="note" style="margin:0">Evento:</span>
       <button type="button" data-ev="casamento" aria-pressed="true">💍 Casamento</button>
-      <button type="button" data-ev="chapanela" aria-pressed="false">🍳 Chá de panela</button>
-      <button type="button" data-ev="chabar" aria-pressed="false">🍸 Chá bar</button>
+      <button type="button" data-ev="cha" aria-pressed="false">🍳🍸 Chá de panela e bar</button>
     </div>
     <div class="panel">
       <div class="box" data-sec="presentes">
@@ -358,7 +358,7 @@ input[type=file]{max-width:100%}
           <textarea class="in" id="cvPessoas" required placeholder="João Silva&#10;Maria Silva&#10;Pedro Silva (criança)"></textarea>
           <div class="actions" style="margin-top:10px"><button class="btn" type="submit" id="cvSave">Salvar convite</button><button class="btn ghost" type="button" id="cvCancel" hidden>Cancelar edição</button></div>
         </form>
-        <details style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:500">Importar vários convites de uma vez</summary>
+        <details id="cvImpBox" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:500">Importar vários convites de uma vez</summary>
           <p class="note">Uma linha por convite, no formato <b>Nome do convite: Pessoa 1, Pessoa 2</b>. Se a linha tiver só um nome, vira um convite individual. Dá para colar de uma planilha.</p>
           <textarea class="in" id="cvBulk" style="min-height:110px" placeholder="Família Silva: João Silva, Maria Silva&#10;Tia Rosa: Rosa Almeida&#10;Gui Martins"></textarea>
           <div class="actions" style="margin-top:8px;align-items:center"><select class="in" id="cvBulkLado" style="width:auto;padding:6px 10px"><option value="">Lado: —</option><option value="noiva">Lado da noiva</option><option value="noivo">Lado do noivo</option><option value="amigos">Amigos do casal</option></select><select class="in" id="cvBulkGrupo" style="width:auto;padding:6px 10px"><option value="">Grupo: —</option></select><button class="btn small" type="button" id="cvImport">Importar</button></div>
@@ -1791,15 +1791,17 @@ function renderHero(){
   $("rsvpBtn").hidden=!cv;$("soLink").hidden=!!cv;$("rsvpPrazoTxt").hidden=!cv;
   var bbR=document.querySelector('#bottomBar [data-bb="rsvp"]');if(bbR)bbR.hidden=!cv;$("bottomBar").classList.toggle("so1",!cv);
   $("paraTop").hidden=!cv;$("paraTop").innerHTML=cv?'para <b>'+esc(cv.nome)+'</b>':"";
-  $("envPara").innerHTML=cv?'para<b>'+esc(cv.nome)+'</b>':'<b>'+esc(S.cfg.casal||"Lívia e Henrique")+'</b>convite de casamento';
+  $("envPara").innerHTML=cv?'para<b>'+esc(cv.nome)+'</b>':'<b>'+esc(S.cfg.casal||"Lívia e Henrique")+'</b>'+(cha?'convite do chá':'convite de casamento');
   $("listaNomes").textContent=S.cfg.casal||"";
-  if(!$("listaArt").src)$("listaArt").src=document.querySelector(".hero-art").src;
+  
   $("listaData").textContent=S.cfg.data?S.cfg.data.slice(8,10)+" . "+S.cfg.data.slice(5,7)+" . "+S.cfg.data.slice(2,4):"";
-  document.body.classList.remove("ev-chapanela","ev-chabar");if(cha)document.body.classList.add("ev-"+EV);
+  document.body.classList.remove("ev-cha");if(cha)document.body.classList.add("ev-"+EV);
+  var ha=document.querySelector(".hero-art"),la=$("listaArt");if(!ha.dataset.orig)ha.dataset.orig=ha.src;
+  var img=(cha&&ce.imagem)?ce.imagem:ha.dataset.orig;ha.classList.toggle("custom",!!(cha&&ce.imagem));if(ha.getAttribute("src")!==img)ha.src=img;la.src=img;
   $("eyebrow").textContent=cha?EVENTOS[EV].nome:"Com a bênção de seus pais";
   $("convidam").textContent=cha?"convidam para o "+EVENTOS[EV].nome.toLowerCase():"convidam para o seu casamento";
   $("casal").textContent=S.cfg.casal||"";
-  $("msg").textContent=cha?(ce.mensagem||"Que tal nos ajudar a montar a casa nova? Escolha um presente da lista, reserve no seu nome e leve no dia. 💛"):(S.cfg.mensagem||"");
+  $("msg").textContent=cha?(ce.mensagem||"Que tal nos ajudar a montar a casa nova? Escolha um presente da lista. 💛"):(S.cfg.mensagem||"");
   document.title=(cha?EVENTOS[EV].nome:"Lista de Presentes")+" — "+(S.cfg.casal||"");
   var dataEv=cha?ce.data:S.cfg.data,prazoEv=cha?ce.rsvpPrazo:S.cfg.rsvpPrazo;
   var d=dataEv?new Date(dataEv+"T16:00:00"):null;$("count").innerHTML="";
@@ -1810,7 +1812,7 @@ function renderHero(){
   $("localTxt").innerHTML=(loc||end)?(loc?'<b>'+esc(loc)+'</b>':'')+(end?'<span>'+esc(end)+'</span>':'')+'<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((loc+" "+end).trim())+'" target="_blank" rel="noopener">ver no mapa</a>':"";
   if(d){var dias=Math.max(0,Math.ceil((d-new Date())/864e5));
     $("count").innerHTML=dias?'<div><b>'+dias+'</b><span>'+(cha?"dias para o chá":"dias para o grande dia")+'</span></div>':'';}
-  $("rsvpPrazoTxt").textContent=(!cha&&prazoEncerrado())?"Confirmações encerradas":prazoEv?"Confirme até "+new Date(prazoEv+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"}):"";
+  $("rsvpPrazoTxt").textContent=prazoEncerrado()?"Confirmações encerradas":prazoEv?"Confirme até "+new Date(prazoEv+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"}):"";
   $("pixWarn").hidden=true;
 }
 
@@ -1827,30 +1829,33 @@ function renderGrid(){
   var items=base.filter(function(i){return S.filter==="Todos"||i.categoria===S.filter});
   if(!base.length){$("grid").innerHTML='<div class="empty">Nenhum presente cadastrado ainda. Cadastre na Área dos noivos.</div>';return}
   $("grid").innerHTML=items.map(function(i){
-    var u=usados(i),tot=i.qtd||1,esgot=u.livre<=0,cota=!cha&&!i.livre&&tot>1;
+    var u=usados(i),tot=i.qtd||1,esgot=u.livre<=0,cota=!i.livre&&tot>1;
     var pct=Math.round(100*(u.conf+u.pend)/tot);
     return '<button class="gift" data-id="'+esc(i.id)+'"'+(esgot?" disabled":"")+'>'+
       (i.imagem?'<img class="foto" alt="" src="'+esc(i.imagem)+'">':'<div class="emoji">'+esc(i.emoji||"🎁")+'</div>')+
-      (esgot?'<span class="tag done">Já escolhido ♥</span>':(cha&&tot>1)?'<span class="tag cota">'+u.livre+' de '+tot+' disponíveis</span>':cota?'<span class="tag cota">'+u.livre+' de '+tot+' cotas disponíveis</span>':'')+
+      (esgot?'<span class="tag done">Já escolhido ♥</span>':cota?'<span class="tag cota">'+u.livre+' de '+tot+' cotas disponíveis</span>':'')+
       '<h3>'+esc(i.nome)+'</h3><p>'+esc(i.descricao||"")+'</p>'+
       (cota?'<div class="bar"><i style="width:'+pct+'%"></i></div>':'')+
-      (cha?'</button>':i.livre?'<div class="price" style="font-size:20px">Valor livre'+(i.valor>0?' <small>sugestão '+brl(i.valor)+'</small>':'')+'</div></button>':'<div class="price">'+brl(i.valor)+(cota?' <small>por cota</small>':'')+'</div></button>');
+      (i.livre?'<div class="price" style="font-size:20px">Valor livre'+(i.valor>0?' <small>sugestão '+brl(i.valor)+'</small>':'')+'</div></button>':'<div class="price">'+brl(i.valor)+(cota?' <small>por cota</small>':'')+'</div></button>');
   }).join("");
 }
 
 // ---------- modal de pagamento ----------
-var EVENTOS={casamento:{nome:"Casamento",hash:"",icone:"💍"},chapanela:{nome:"Chá de panela",hash:"cha-panela",icone:"🍳"},chabar:{nome:"Chá bar",hash:"cha-bar",icone:"🍸"}};
-function evDoHash(h){return "casamento"}
-var EV=evDoHash(location.hash),AEV="casamento";
+var EVENTOS={casamento:{nome:"Casamento",hash:"",icone:"💍"},cha:{nome:"Chá de panela e bar",hash:"cha",icone:"🍳🍸"}};
+function parseLoc(){var m=location.pathname.match(/^\/cha\/([^\/?#]+)/)||location.hash.match(/^#cha-(.+)$/);if(m){var c=m[1];try{c=decodeURIComponent(c)}catch(e){}return {ev:"cha",code:c}}m=location.hash.match(/^#c-(.+)$/);return {ev:"casamento",code:m?m[1]:null}}
+var EV=parseLoc().ev,AEV="casamento";
 
 function evOf(x){return (x&&x.evento)||"casamento"}
 function ehCha(ev){return ev!=="casamento"}
 function cfgEv(ev){var e=(S.cfg.eventos&&S.cfg.eventos[ev])||{};return e}
 function cvEvs(c){return (c.eventos&&c.eventos.length)?c.eventos:["casamento"]}
-var CONVID=(location.hash.match(/^#c-(.+)$/)||[])[1]||null,VIEW="convite",ENV_FEITO=false;
+var CONVID=parseLoc().code,VIEW="convite",ENV_FEITO=false;
 try{ENV_FEITO=sessionStorage.getItem("envAberto")===(CONVID||"geral")}catch(e){}
 function CONV(){if(!CONVID)return null;return S.convidados.find(function(c){return c.codigo===CONVID})||S.convidados.find(function(c){return !c.codigo&&c.id===CONVID})||null}
-function linkConvite(c){var base=(S.cfg.site||(location.origin+location.pathname)).replace(/#.*$/,"");return base+"#c-"+(c.codigo||c.id)}
+function evDe(c){return cvEvs(c)[0]==="cha"?"cha":"casamento"}
+function linkConvite(c){var base=(S.cfg.site||(location.origin+location.pathname)).replace(/#.*$/,"");
+  if(evDe(c)==="cha"){var o;try{o=new URL(base,location.href).origin}catch(e){o=location.origin}return o+"/cha/"+(c.codigo||c.id)}
+  return base+"#c-"+(c.codigo||c.id)}
 function novoCodigo(){var ch="abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789",out="",a=new Uint32Array(10);try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<10;i++)a[i]=Math.floor(Math.random()*4294967296)}for(var j=0;j<10;j++)out+=ch[a[j]%ch.length];return out}
 var M={},MODE="gift",UNLOCK=false,TOKEN="",ADMIN=false;
 try{TOKEN=sessionStorage.getItem("noivosToken")||"";UNLOCK=!!TOKEN}catch(e){}
@@ -1874,7 +1879,7 @@ function nomeBate(nome,q){
   return qt.every(function(t){return nt.indexOf(t)>=0});
 }
 function respDe(cvId,ev){ev=ev||"casamento";return S.rsvp.find(function(r){return r.id===cvId+"__"+ev||(ev==="casamento"&&r.id===cvId)})}
-function prazoEncerrado(){var p=S.cfg.rsvpPrazo;return !!p&&new Date()>new Date(p+"T23:59:59")}
+function prazoEncerrado(){var p=ehCha(EV)?cfgEv(EV).rsvpPrazo:S.cfg.rsvpPrazo;return !!p&&new Date()>new Date(p+"T23:59:59")}
 function abrirRsvp(){
   if(!CONV()){MODE="rsvp";$("modal").innerHTML='<button class="x" data-act="close" aria-label="Fechar">×</button><div class="thanks"><div class="big">💌</div><h2 class="serif">Use o seu link pessoal</h2><p>Para confirmar presença, abra o link que você recebeu dos noivos pelo WhatsApp. Ele já vem com o seu convite.</p><button class="btn" data-act="close">Entendi</button></div>';$("ov").classList.add("open");return}
   if(prazoEncerrado()){MODE="rsvp";$("modal").innerHTML='<button class="x" data-act="close" aria-label="Fechar">×</button><div class="thanks"><div class="big">💌</div><h2 class="serif">Confirmações encerradas</h2><p>O prazo para confirmar presença terminou em '+new Date(S.cfg.rsvpPrazo+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"})+'. Se precisar, fale diretamente com os noivos.</p><button class="btn" data-act="close">Fechar</button></div>';$("ov").classList.add("open");return}
@@ -1884,7 +1889,7 @@ function renderRsvp(){
   var h='<button class="x" data-act="close" aria-label="Fechar">×</button>',prazoS=ehCha(EV)?cfgEv(EV).rsvpPrazo:S.cfg.rsvpPrazo,prazo=prazoS?new Date(prazoS+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"}):"";
   if(R.step==="ok"){
     var algum=R.cv.pessoas.some(function(n,i){return R.resp[i]});
-    h+='<div class="thanks"><div class="big">'+(algum?"🥂":"💛")+'</div><h2 class="serif">'+(algum?"Presença confirmada!":"Obrigado por avisar")+'</h2><p>'+(algum?"Que alegria! Nos vemos no grande dia.":"Vamos sentir a falta de vocês.")+'</p><p class="note">Se precisar mudar, é só voltar aqui e buscar seu nome de novo.</p><button class="btn" data-act="close">Fechar</button></div>';
+    h+='<div class="thanks"><div class="big">'+(algum?"🥂":"💛")+'</div><h2 class="serif">'+(algum?"Presença confirmada!":"Obrigado por avisar")+'</h2><p>'+(algum?(ehCha(EV)?"Que alegria! Nos vemos no chá.":"Que alegria! Nos vemos no grande dia."):"Vamos sentir a falta de vocês.")+'</p><p class="note">Se precisar mudar, é só voltar aqui e buscar seu nome de novo.</p><button class="btn" data-act="close">Fechar</button></div>';
     $("modal").innerHTML=h;return;
   }
   h+='<div style="font-size:28px">💌</div><h2 class="serif">Confirmar presença</h2>'+(ehCha(EV)?'<p class="note" style="margin:2px 0 0">'+EVENTOS[EV].nome+'</p>':'')+(prazo?'<p class="note" style="margin:2px 0 0">Por favor, confirme até '+prazo+'.</p>':'');
@@ -1920,7 +1925,7 @@ function verHist(c){MODE="hist";var L=histDe(c.id).slice().reverse();
     '<button class="btn block" style="margin-top:14px" data-act="close">Fechar</button>';
   $("ov").classList.add("open")}
 var MR={};
-function abrirManual(c){var ja=respDe(c.id,"casamento");MODE="manual";MR={cv:c,resp:{}};
+function abrirManual(c){var ja=respDe(c.id,evDe(c));MODE="manual";MR={cv:c,resp:{}};
   (c.pessoas||[]).forEach(function(n,i){var x=ja&&ja.respostas&&ja.respostas.find(function(r){return norm(r.nome)===norm(n)});if(x)MR.resp[i]=!!x.vai});renderManual();$("ov").classList.add("open")}
 function renderManual(){var c=MR.cv;
   $("modal").innerHTML='<button class="x" data-act="close" aria-label="Fechar">×</button><div style="font-size:28px">✍️</div><h2 class="serif">Responder manualmente</h2><p class="note" style="margin:2px 0 0">Para quando vocês confirmarem com a família por telefone ou pessoalmente.</p>'+
@@ -1932,9 +1937,9 @@ function modalOther(a,b){
   if(MODE==="manual"){
     if(a==="mp"){MR.resp[+b.dataset.i]=b.dataset.v==="1";renderManual();return}
     if(a==="msave"){var c=MR.cv;if((c.pessoas||[]).some(function(n,i){return MR.resp[i]===undefined})){$("mErr").textContent="Marque Vai ou Não vai para cada pessoa.";return}
-      var antiga=respDe(c.id,"casamento"),novasM=c.pessoas.map(function(n,i){return {nome:n,vai:!!MR.resp[i]}}),mudM=diffResp(antiga,novasM);
+      var antiga=respDe(c.id,evDe(c)),novasM=c.pessoas.map(function(n,i){return {nome:n,vai:!!MR.resp[i]}}),mudM=diffResp(antiga,novasM);
       if(mudM.length||!antiga)logHist(c.id,{em:new Date().toISOString(),por:"noivos",mudancas:mudM});
-      saveRsvp(c.id+"__casamento",{conviteId:c.id,convite:c.nome,evento:"casamento",respostas:c.pessoas.map(function(n,i){return {nome:n,vai:!!MR.resp[i]}}),telefone:"",obs:"",respondidoEm:new Date().toISOString(),manual:true}).then(function(){if(antiga&&antiga.id!==c.id+"__casamento")delRsvp(antiga.id);closeModal();toast("Resposta salva")});}
+      saveRsvp(c.id+"__"+evDe(c),{conviteId:c.id,convite:c.nome,evento:evDe(c),respostas:c.pessoas.map(function(n,i){return {nome:n,vai:!!MR.resp[i]}}),telefone:"",obs:"",respondidoEm:new Date().toISOString(),manual:true}).then(function(){if(antiga&&antiga.id!==c.id+"__"+evDe(c))delRsvp(antiga.id);closeModal();toast("Resposta salva")});}
     return;
   }
   if(MODE==="auth"&&a==="auth"){
@@ -1970,7 +1975,7 @@ function modalOther(a,b){
       var d={conviteId:cv.id,convite:cv.nome,respostas:cv.pessoas.map(function(n,i){return {nome:n,vai:!!R.resp[i]}}),telefone:R.tel.trim().slice(0,30),obs:(R.obs||"").trim().slice(0,500),respondidoEm:new Date().toISOString()};
       var sb=$("modal").querySelector('[data-act="rsend"]');if(sb){sb.disabled=true;sb.textContent="Enviando..."}
       api("POST","/api/confirmar",{codigo:cv.codigo||cv.id,respostas:d.respostas}).then(function(r){
-        S.rsvp=S.rsvp.filter(function(x){return x.id!==r.resposta.id});S.rsvp.push(Object.assign({conviteId:cv.id,evento:"casamento"},r.resposta));
+        S.rsvp=S.rsvp.filter(function(x){return x.id!==r.resposta.id});S.rsvp.push(Object.assign({conviteId:cv.id,evento:EV},r.resposta));
         R.step="ok";renderRsvp();if(ADMIN)carregarAdmin().then(renderAll,function(){});
       },function(e){if(sb){sb.disabled=false;sb.textContent="Enviar confirmação"}err.textContent=(e&&e.message)||"Não consegui enviar agora. Tente de novo."});
     }
@@ -1980,7 +1985,7 @@ function entrar(){UNLOCK=true;closeModal();showArea(true)}
 function openGift(id){
   var it=S.items.find(function(i){return i.id===id});if(!it)return;
   var u=usados(it);if(u.livre<=0)return;
-  M={item:it,qtd:1,max:it.livre?1:u.livre,metodo:ehCha(evOf(it))?"fisico":"pix",nome:(CONV()||{}).nome||"",step:"pagar",livreV:it.livre?(it.valor>0?it.valor:100):0};renderModal();$("ov").classList.add("open");
+  M={item:it,qtd:1,max:it.livre?1:u.livre,metodo:"pix",nome:(CONV()||{}).nome||"",step:"pagar",livreV:it.livre?(it.valor>0?it.valor:100):0};renderModal();$("ov").classList.add("open");
 }
 function closeModal(){$("ov").classList.remove("open");MODE="gift"}
 function valorBase(){return M.item.livre?(Math.round((Number(M.livreV)||0)*100)/100):M.item.valor*M.qtd}
@@ -1997,13 +2002,13 @@ function renderModal(){
     h+='<div class="amt"><span>R$</span><input class="in" id="livreV" type="number" min="1" step="0.01" inputmode="decimal" value="'+(M.livreV||"")+'" aria-label="Valor do presente"></div>'+
        '<div class="chips">'+sug.map(function(v){return '<button class="chip" data-act="sug" data-v="'+v+'" aria-pressed="'+(Number(M.livreV)===v)+'">'+brl(v)+'</button>'}).join("")+'</div>';
   }
-  var chaM=ehCha(evOf(it));
+  var chaM=false,chaE=ehCha(evOf(it));
   if(M.max>1)h+='<div class="qty"><button data-act="menos" aria-label="Menos">−</button><b>'+M.qtd+'</b><button data-act="mais" aria-label="Mais">+</button><span class="note" style="margin:0">'+(chaM?"unidade(s)":it.qtd>1?"cota(s) de "+brl(it.valor):"unidade(s)")+'</span></div>';
   if(!chaM)h+='<div class="pay-tabs" role="tablist"><button data-act="pix" aria-selected="'+(M.metodo==="pix")+'">Pix</button>'+((it.linkCartao||S.cfg.linkCartao)?'<button data-act="cartao" aria-selected="'+(M.metodo==="cartao")+'">Cartão</button>':'')+(it.fisico?'<button data-act="fisico" aria-selected="'+(M.metodo==="fisico")+'">Vou comprar</button>':'')+'</div>';
   if(M.metodo==="fisico"){
-    h+='<p style="margin:12px 0 8px">'+(chaM?'Você compra o presente e leva no dia do '+EVENTOS[evOf(it)].nome.toLowerCase()+'.':'Você compra o presente e entrega para os noivos.')+' Ao confirmar, ele fica <b>reservado no seu nome</b> e sai da lista — assim ninguém compra igual.</p>'+
+    h+='<p style="margin:12px 0 8px">'+(chaE?'Você compra o presente e leva no dia do chá.':'Você compra o presente e entrega para os noivos.')+' Ao confirmar, ele fica <b>reservado no seu nome</b> e sai da lista — assim ninguém compra igual.</p>'+
       (it.descricao?'<p class="note" style="margin:0 0 8px"><b>O que os noivos querem:</b> '+esc(it.descricao)+'</p>':'')+
-      (chaM?(cfgEv(evOf(it)).entrega?'<div class="banner" style="background:var(--accent-soft);color:var(--ink)">'+esc(cfgEv(evOf(it)).entrega)+'</div>':''):S.cfg.entrega?'<div class="banner" style="background:var(--accent-soft);color:var(--ink)"><b>Entrega:</b> '+esc(S.cfg.entrega)+'</div>':'');
+      (chaE?(cfgEv(evOf(it)).entrega?'<div class="banner" style="background:var(--accent-soft);color:var(--ink)">'+esc(cfgEv(evOf(it)).entrega)+'</div>':''):S.cfg.entrega?'<div class="banner" style="background:var(--accent-soft);color:var(--ink)"><b>Entrega:</b> '+esc(S.cfg.entrega)+'</div>':'');
   }else if(M.metodo==="pix"&&!(valorBase()>0)){
     h+='<div class="banner">Digite o valor que quer dar para gerar o Pix.</div>';
   }else if(M.metodo==="pix"&&!S.cfg.chave){
@@ -2043,7 +2048,7 @@ $("modal").addEventListener("click",function(e){
     if(M.metodo==="fisico"&&(M.tel||"").replace(/\D/g,"").length<8){toast("Coloque seu telefone para combinarmos a entrega");$("gTel").focus();return}
     var g={evento:evOf(M.item),itemId:M.item.id,itemNome:M.item.nome,qtd:M.qtd,valor:M.metodo==="pix"?valorBase():M.metodo==="cartao"?valorCartao():0,metodo:M.metodo,telefone:M.metodo==="fisico"?(M.tel||"").trim().slice(0,30):"",nome:M.nome.trim().slice(0,80),mensagem:(M.msg||"").trim().slice(0,500),status:M.metodo==="fisico"?"reservado":"pendente",criadoEm:new Date().toISOString()};
     var pb=$("modal").querySelector('[data-act="paguei"]');if(pb){pb.disabled=true;pb.textContent="Enviando..."}
-    api("POST","/api/presente",{itemId:M.item.id,qtd:M.qtd,metodo:M.metodo,nome:g.nome,telefone:g.telefone,mensagem:g.mensagem,valorLivre:M.item.livre?valorBase():undefined})
+    api("POST","/api/presente",{codigo:CONVID||undefined,itemId:M.item.id,qtd:M.qtd,metodo:M.metodo,nome:g.nome,telefone:g.telefone,mensagem:g.mensagem,valorLivre:M.item.livre?valorBase():undefined})
       .then(function(){M.step="obrigado";renderModal();return carregarPublico()}).then(function(){if(ADMIN)return carregarAdmin()}).then(renderAll,function(){})
       .catch(function(){});
     return;
@@ -2060,7 +2065,7 @@ $("filters").addEventListener("click",function(e){var b=e.target.closest(".chip"
 
 // ---------- painel ----------
 function renderPanel(){
-  var GFT=S.gifts.filter(function(g){var it=S.items.find(function(i){return i.id===g.itemId});return (g.evento||evOf(it))===AEV}),ITM=itensEv(AEV),chaA=ehCha(AEV);
+  var GFT=S.gifts.filter(function(g){var it=S.items.find(function(i){return i.id===g.itemId});return (g.evento||evOf(it))===AEV}),ITM=itensEv(AEV),chaA=false;
   var din=GFT.filter(function(g){return g.metodo!=="fisico"}),conf=din.filter(function(g){return g.status==="confirmado"}),pend=din.filter(function(g){return g.status==="pendente"});
   var fis=GFT.filter(function(g){return g.metodo==="fisico"}),fisRes=fis.filter(function(g){return g.status==="reservado"}).length,fisRec=fis.length-fisRes;
   var sum=function(a){return a.reduce(function(s,g){return s+(Number(g.valor)||0)},0)};
@@ -2079,16 +2084,18 @@ function renderPanel(){
 var CV_RES=true,CV_ABERTOS={},CV_GF={};
 try{CV_GF=JSON.parse(localStorage.getItem("cvGFech")||"{}")||{}}catch(e){}
 function gruposOrd(){return S.grupos.slice().sort(function(a,b){var d=(a.ordem||0)-(b.ordem||0);return d||(a.nome||"").localeCompare(b.nome||"","pt-BR")})}
+function chaDe(c){return S.convidados.find(function(x){return x.origem===c.id&&evDe(x)==="cha"})||null}
 function gDe(c){return c.grupo&&S.grupos.some(function(g){return g.id===c.grupo})?c.grupo:""}
 function ordenaCv(list){var gi={};gruposOrd().forEach(function(g,i){gi[g.id]=i});return list.slice().sort(function(a,b){var ga=gDe(a)?gi[gDe(a)]:1e9,gb=gDe(b)?gi[gDe(b)]:1e9;if(ga!==gb)return ga-gb;var oa=typeof a.ordem==="number"?a.ordem:1e9,ob=typeof b.ordem==="number"?b.ordem:1e9;return oa!==ob?oa-ob:(a.nome||"").localeCompare(b.nome||"","pt-BR")})}
 function popGrupos(){var gs=gruposOrd();[["cvGrupo","—"],["cvBulkGrupo","Grupo: —"],["cvGrupoF","Todos os grupos"]].forEach(function(p){var el=$(p[0]);if(!el)return;var v=el.value;el.innerHTML='<option value="">'+p[1]+'</option>'+(p[0]==="cvGrupoF"?'<option value="_">Sem grupo</option>':'')+gs.map(function(g){return '<option value="'+esc(g.id)+'">'+esc(g.nome)+'</option>'}).join("");el.value=v;if(el.value!==v)el.value=""})}
 function cabGrupo(g,m){var pes=0,conf=0;m.forEach(function(c){pes+=(c.pessoas||[]).length;var r=respDe(c.id,AEV);if(r&&r.respostas)r.respostas.forEach(function(x){if(x.vai)conf++})});
   var k=g?g.id:"_",cor=g?g.cor:"#8a8a8a",fe=!!CV_GF[k];
   return '<tr class="grp-h" data-gid="'+esc(g?g.id:"")+'" style="--gc:'+cor+';--gb:'+cor+'22"><td colspan="6"><div class="gh">'+(g?'<span class="alca" data-alcag title="Arraste para mover o grupo" aria-label="Arrastar grupo">⠿</span>':'')+'<button type="button" class="gt" data-gtoggle="'+esc(k)+'" aria-expanded="'+(!fe)+'" aria-label="Recolher ou abrir o grupo">'+(fe?'▸':'▾')+'</button><b>'+esc(g?g.nome:"Sem grupo")+'</b><span class="gres">'+m.length+(m.length===1?' convite':' convites')+' · '+pes+' pessoas · '+conf+' confirmados</span>'+
-    (g?'<div class="more"><button type="button" class="btn small ghost" data-more aria-label="Mais opções do grupo" aria-expanded="false">⋯</button><div class="menu" role="menu"><button type="button" role="menuitem" data-c="gedit" data-gid="'+esc(g.id)+'">✏️ Editar grupo</button><button type="button" role="menuitem" class="perigo" data-c="del" data-gid="'+esc(g.id)+'">🗑 Excluir grupo</button></div></div>':'')+'</div></td></tr>'}
+    (g?'<div class="more"><button type="button" class="btn small ghost" data-more aria-label="Mais opções do grupo" aria-expanded="false">⋯</button><div class="menu" role="menu"><button type="button" role="menuitem" data-c="gedit" data-gid="'+esc(g.id)+'">✏️ Editar grupo</button>'+(AEV==="casamento"?'<button type="button" role="menuitem" data-c="gcha" data-gid="'+esc(g.id)+'">🍳 Convidar o grupo para o chá</button>':'')+'<button type="button" role="menuitem" class="perigo" data-c="del" data-gid="'+esc(g.id)+'">🗑 Excluir grupo</button></div></div>':'')+'</div></td></tr>'}
 try{CV_RES=localStorage.getItem("cvResumo")!=="0"}catch(e){}
 function renderRsvpPanel(){
   popGrupos();
+  $("novoCv").hidden=AEV!=="casamento";$("cvImpBox").hidden=AEV!=="casamento";
   $("cvResumo").textContent=CV_RES?"Mostrar nomes":"Resumir nomes";
   var CVS=S.convidados.filter(function(c){return cvEvs(c).indexOf(AEV)>=0});
   var tot=0,sim=0,nao=0,sem=0,resp=0;
@@ -2096,7 +2103,7 @@ function renderRsvpPanel(){
   var cap=Number(S.cfg.capacidade)||180,livres=cap-(sim+sem),env=CVS.filter(function(c){return c.enviado}).length;
   var lados="";if(CVS.some(function(c){return c.lado})){var pl={};CVS.forEach(function(c){var k=c.lado||"sem";pl[k]=pl[k]||{t:0,s:0};var r=respDe(c.id,AEV);(c.pessoas||[]).forEach(function(n){pl[k].t++;var x=r&&r.respostas&&r.respostas.find(function(y){return norm(y.nome)===norm(n)});if(x&&x.vai)pl[k].s++})});
     lados='<div>Confirmados por lado: '+["noiva","noivo","amigos","sem"].filter(function(k){return pl[k]}).map(function(k){return (LADOS[k]||"Sem lado")+" "+pl[k].s+" de "+pl[k].t}).join(" · ")+'</div>'}
-  $("rsvpKpis").innerHTML='<div class="vagas'+(livres<0?" neg":"")+'">'+(livres<0?"Acima da capacidade: "+(-livres)+" pessoa(s) a mais":"Vagas livres: "+livres+" de "+cap)+'</div>'+
+  $("rsvpKpis").innerHTML=(AEV==="cha"?'<div class="vagas">Chá: '+sim+(sim===1?' confirmado':' confirmados')+'</div>':'<div class="vagas'+(livres<0?" neg":"")+'">'+(livres<0?"Acima da capacidade: "+(-livres)+" pessoa(s) a mais":"Vagas livres: "+livres+" de "+cap)+'</div>')+
     '<div class="linha">✅ '+sim+' confirmados · ❌ '+nao+' não vão · ⏳ '+sem+' sem resposta</div>'+
     '<details><summary>ver mais</summary><div>'+tot+' convidados em '+CVS.length+' convites · enviados '+env+' de '+CVS.length+' · respondidos '+resp+' de '+CVS.length+'</div>'+lados+'</details>';
   var f=$("cvFiltro").value;
@@ -2108,7 +2115,7 @@ function renderRsvpPanel(){
     var pes=(c.pessoas||[]).map(function(n){var x=r&&r.respostas&&r.respostas.find(function(y){return norm(y.nome)===norm(n)});return '<div>'+(x?(x.vai?"✅ ":"❌ "):"⏳ ")+esc(n)+'</div>'}).join("");
     var nv=r?r.respostas.filter(function(x){return x.vai}).length:0;
     var quando=r&&r.respondidoEm?new Date(r.respondidoEm):null,tipTxt=quando?"Última confirmação: "+quando.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"})+" às "+quando.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+(r.manual?" (marcado por vocês)":""):"";
-    return '<tr data-cid="'+esc(c.id)+'"'+(gcor(c)?' data-g="1" style="--gc:'+gcor(c)+'"':'')+'><td data-l="">'+(podeOrd?'<span class="alca" data-alca title="Arraste para mudar a ordem" aria-label="Arrastar para mudar a ordem">⠿</span>':'')+'<span><b>'+esc(c.nome)+'</b>'+(c.lado?'<span class="note" style="display:block;margin:0;font-size:11px">'+(c.lado==="amigos"?"amigos do casal":"lado d"+(c.lado==="noiva"?"a noiva":"o noivo"))+'</span>':'')+'</span>'+(quando?'<button type="button" class="tip" aria-label="'+esc(tipTxt)+'" title="'+esc(tipTxt)+'" data-tip="'+esc(tipTxt)+'">🕒</button>':'')+'</td><td data-l="Convite enviado?"><label class="check" style="margin:0;font-size:13px"><input type="checkbox" data-env="'+esc(c.id)+'"'+(c.enviado?" checked":"")+'> '+(c.enviado?"enviado"+(c.enviadoEm?" em "+new Date(c.enviadoEm).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}):""):"não enviado")+'</label></td><td data-l="Pessoas">'+(CV_RES?'<div><button type="button" class="btn small ghost" data-exp="'+esc(c.id)+'" aria-expanded="'+(CV_ABERTOS[c.id]?"true":"false")+'">'+(c.pessoas||[]).length+((c.pessoas||[]).length===1?' pessoa':' pessoas')+' '+(CV_ABERTOS[c.id]?'▴':'▾')+'</button>'+(CV_ABERTOS[c.id]?'<div style="margin-top:6px">'+pes+'</div>':'')+'</div>':'<div>'+pes+'</div>')+'</td><td data-l="Resposta">'+(r?'<span class="pill '+(nv?"c":"p")+'">'+nv+' de '+c.pessoas.length+' vão</span>':'<span class="pill f">sem resposta</span>')+'</td><td data-l="Telefone">'+esc(c.telefone||"—")+'</td><td data-l=""><div class="actions"><button class="btn small" data-c="link" data-id="'+esc(c.id)+'">Copiar link</button><a class="btn small ghost" target="_blank" rel="noopener" href="'+esc((c.enviado&&!r)?waLembrete(c):waLink(c))+'">'+((c.enviado&&!r)?"🔔 Lembrar":"WhatsApp")+'</a><div class="more"><button type="button" class="btn small ghost" data-more aria-label="Mais opções" aria-expanded="false">⋯</button><div class="menu" role="menu"><button type="button" role="menuitem" data-c="resp" data-id="'+esc(c.id)+'">✍️ Responder manualmente</button><button type="button" role="menuitem" data-c="hist" data-id="'+esc(c.id)+'">🕘 Ver histórico</button><button type="button" role="menuitem" data-c="edit" data-id="'+esc(c.id)+'">✏️ Editar convite</button>'+(r?'<button type="button" role="menuitem" data-c="limpa" data-id="'+esc(c.id)+'">↺ Limpar resposta</button>':'')+'<button type="button" role="menuitem" class="perigo" data-c="del" data-id="'+esc(c.id)+'">🗑 Excluir</button></div></div></div></td></tr>';
+    return '<tr data-cid="'+esc(c.id)+'"'+(gcor(c)?' data-g="1" style="--gc:'+gcor(c)+'"':'')+'><td data-l="">'+(podeOrd?'<span class="alca" data-alca title="Arraste para mudar a ordem" aria-label="Arrastar para mudar a ordem">⠿</span>':'')+'<span><b>'+esc(c.nome)+'</b>'+(AEV==="casamento"&&chaDe(c)?' <span title="Convidado para o chá" aria-label="Convidado para o chá">🍳</span>':'')+''+(c.lado?'<span class="note" style="display:block;margin:0;font-size:11px">'+(c.lado==="amigos"?"amigos do casal":"lado d"+(c.lado==="noiva"?"a noiva":"o noivo"))+'</span>':'')+'</span>'+(quando?'<button type="button" class="tip" aria-label="'+esc(tipTxt)+'" title="'+esc(tipTxt)+'" data-tip="'+esc(tipTxt)+'">🕒</button>':'')+'</td><td data-l="Convite enviado?"><label class="check" style="margin:0;font-size:13px"><input type="checkbox" data-env="'+esc(c.id)+'"'+(c.enviado?" checked":"")+'> '+(c.enviado?"enviado"+(c.enviadoEm?" em "+new Date(c.enviadoEm).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}):""):"não enviado")+'</label></td><td data-l="Pessoas">'+(CV_RES?'<div><button type="button" class="btn small ghost" data-exp="'+esc(c.id)+'" aria-expanded="'+(CV_ABERTOS[c.id]?"true":"false")+'">'+(c.pessoas||[]).length+((c.pessoas||[]).length===1?' pessoa':' pessoas')+' '+(CV_ABERTOS[c.id]?'▴':'▾')+'</button>'+(CV_ABERTOS[c.id]?'<div style="margin-top:6px">'+pes+'</div>':'')+'</div>':'<div>'+pes+'</div>')+'</td><td data-l="Resposta">'+(r?'<span class="pill '+(nv?"c":"p")+'">'+nv+' de '+c.pessoas.length+' vão</span>':'<span class="pill f">sem resposta</span>')+'</td><td data-l="Telefone">'+esc(c.telefone||"—")+'</td><td data-l=""><div class="actions"><button class="btn small" data-c="link" data-id="'+esc(c.id)+'">Copiar link</button><a class="btn small ghost" target="_blank" rel="noopener" href="'+esc((c.enviado&&!r)?waLembrete(c):waLink(c))+'">'+((c.enviado&&!r)?"🔔 Lembrar":"WhatsApp")+'</a><div class="more"><button type="button" class="btn small ghost" data-more aria-label="Mais opções" aria-expanded="false">⋯</button><div class="menu" role="menu"><button type="button" role="menuitem" data-c="resp" data-id="'+esc(c.id)+'">✍️ Responder manualmente</button><button type="button" role="menuitem" data-c="hist" data-id="'+esc(c.id)+'">🕘 Ver histórico</button>'+(AEV==="cha"?'<button type="button" role="menuitem" data-c="cha" data-id="'+esc(c.id)+'">🍳 Editar quem vai ao chá</button>':'<button type="button" role="menuitem" data-c="edit" data-id="'+esc(c.id)+'">✏️ Editar convite</button><button type="button" role="menuitem" data-c="cha" data-id="'+esc(c.id)+'">🍳 '+(chaDe(c)?'Editar o chá':'Convidar para o chá')+'</button>')+(r?'<button type="button" role="menuitem" data-c="limpa" data-id="'+esc(c.id)+'">↺ Limpar resposta</button>':'')+'<button type="button" role="menuitem" class="perigo" data-c="del" data-id="'+esc(c.id)+'">'+(AEV==="cha"?'🗑 Tirar do chá':'🗑 Excluir')+'</button></div></div></div></td></tr>';
   };
   var filtrando=f!=="todos"||$("cvLadoF").value||$("cvGrupoF").value,html="";
   if(!S.grupos.length){html=cs.map(linha).join("")}
@@ -2151,6 +2158,11 @@ $("rsvpRows").addEventListener("click",function(e){
   var t=e.target.closest("[data-gtoggle]");if(t){var k=t.dataset.gtoggle;CV_GF[k]=!CV_GF[k];try{localStorage.setItem("cvGFech",JSON.stringify(CV_GF))}catch(x){}renderRsvpPanel();return}
   var b=e.target.closest("[data-gid][data-c]");if(!b)return;var g=S.grupos.find(function(x){return x.id===b.dataset.gid});if(!g)return;
   if(b.dataset.c==="gedit"){abrirGrupo(g);return}
+  if(b.dataset.c==="gcha"){var faltam=S.convidados.filter(function(c){return evDe(c)==="casamento"&&gDe(c)===g.id&&!chaDe(c)});
+    if(!faltam.length){toast("Todo o grupo já está convidado para o chá");return}
+    if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Confirmar: convidar "+faltam.length+" famílias";return}
+    var pp=Promise.resolve();faltam.forEach(function(c){pp=pp.then(function(){return criaChaDe(c,c.pessoas||[])})});
+    pp.then(function(){toast(faltam.length+" famílias convidadas para o chá");fecharMenus()},function(){toast("Parou no meio — tente de novo")});return}
   if(b.dataset.c==="del"){if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Confirmar exclusão";return}remover("grupos",g.id).then(function(){toast("Grupo excluído — os convites ficaram sem grupo")})}});
 $("cvResumo").addEventListener("click",function(){CV_RES=!CV_RES;try{localStorage.setItem("cvResumo",CV_RES?"1":"0")}catch(e){}renderRsvpPanel()});
 $("rsvpRows").addEventListener("click",function(e){var b=e.target.closest("[data-exp]");if(!b)return;var id=b.dataset.exp;CV_ABERTOS[id]=!CV_ABERTOS[id];renderRsvpPanel()});
@@ -2191,17 +2203,19 @@ $("rsvpRows").addEventListener("change",function(e){var i=e.target.closest("inpu
   var d=Object.assign({},c,{enviado:i.checked,enviadoEm:i.checked?new Date().toISOString():""});delete d.id;
   saveConvite(c.id,d).then(function(){toast(i.checked?"Marcado como enviado":"Desmarcado")})});
 var MSG_WA_PADRAO="Olá, {nome}! 💌\n\nCom muita alegria, convidamos vocês para o nosso casamento, no dia {data}, às {hora}, na {local}.\n\nAbra o seu convite pelo link abaixo — por ele vocês confirmam a presença e conhecem a nossa lista de presentes:\n{link}\n\nPedimos, por gentileza, que confirmem a presença até {prazo}.\n\nCom carinho,\n{casal}";
+var MSG_WA_CHA_PADRAO="Olá, {nome}! 💌\n\nCom muito carinho, convidamos vocês para o nosso chá de panela e bar, no dia {data}, às {hora}, em {local}.\n\nAbra o seu convite pelo link abaixo — por ele vocês confirmam a presença e conhecem a nossa lista de presentes:\n{link}\n\nPedimos, por gentileza, que confirmem a presença até {prazo}.\n\nCom carinho,\n{casal}";
 function dataLonga(iso){return iso?new Date(iso+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"}):""}
-function montaMsgWa(c){var m=(S.cfg.msgWhats||"").trim()||MSG_WA_PADRAO;var prazo=S.cfg.rsvpPrazo?new Date(S.cfg.rsvpPrazo+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"}):"";
+function montaMsgWa(c){var cha=evDe(c)==="cha",ce=cha?cfgEv("cha"):S.cfg;var m=(cha?((ce.msgWhats||"").trim()||MSG_WA_CHA_PADRAO):((S.cfg.msgWhats||"").trim()||MSG_WA_PADRAO));var prazo=ce.rsvpPrazo?new Date(ce.rsvpPrazo+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"}):"";
   if(!prazo)m=m.split("\n").filter(function(l){return l.indexOf("{prazo}")<0}).join("\n");
-  var v={nome:c.nome,link:linkConvite(c),prazo:prazo,casal:S.cfg.casal||"",data:dataLonga(S.cfg.data),hora:(S.cfg.hora||"").replace(":","h"),local:S.cfg.local||""};
+  var v={nome:c.nome,link:linkConvite(c),prazo:prazo,casal:S.cfg.casal||"",data:dataLonga(ce.data),hora:(ce.hora||"").replace(":","h"),local:ce.local||""};
   return m.replace(/\{(nome|link|prazo|casal|data|hora|local)\}/g,function(_,k){return v[k]||""}).replace(/\n{3,}/g,"\n\n")}
 function waLink(c){var tel=((S.convidados.find(function(x){return x.id===c.id})||c).telefone||"").replace(/\D/g,"");if(tel&&tel.length<=11)tel="55"+tel;
   var txt=montaMsgWa(c);
   return "https://wa.me/"+(tel||"")+"?text="+encodeURIComponent(txt)}
 function waLembrete(c){var tel=(c.telefone||"").replace(/\D/g,"");if(tel&&tel.length<=11)tel="55"+tel;
-  var prazo=S.cfg.rsvpPrazo?" até "+new Date(S.cfg.rsvpPrazo+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"}):"";
-  var txt="Olá, "+c.nome+"! 😊\n\nPassando para lembrar da confirmação de presença no nosso casamento. Ainda não recebemos a sua resposta — é rapidinho, só tocar no link e marcar quem vai"+prazo+":\n"+linkConvite(c)+"\n\nMuito obrigado!\n"+(S.cfg.casal||"");
+  var cha=evDe(c)==="cha",pz=cha?cfgEv("cha").rsvpPrazo:S.cfg.rsvpPrazo;
+  var prazo=pz?" até "+new Date(pz+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"}):"";
+  var txt="Olá, "+c.nome+"! 😊\n\nPassando para lembrar da confirmação de presença no nosso "+(cha?"chá de panela e bar":"casamento")+". Ainda não recebemos a sua resposta — é rapidinho, só tocar no link e marcar quem vai"+prazo+":\n"+linkConvite(c)+"\n\nMuito obrigado!\n"+(S.cfg.casal||"");
   return "https://wa.me/"+(tel||"")+"?text="+encodeURIComponent(txt)}
 function setCvEvs(evs){document.querySelectorAll("#cvEventos input").forEach(function(i){i.checked=evs.indexOf(i.value)>=0})}
 function getCvEvs(){return Array.from(document.querySelectorAll("#cvEventos input")).filter(function(i){return i.checked}).map(function(i){return i.value})}
@@ -2215,7 +2229,7 @@ $("cvForm").addEventListener("submit",function(e){
   var id=$("cvId").value||(slug(nome)+"-"+uid().slice(-4));
   var evs=getCvEvs();if(!evs.length)return toast("Marque pelo menos um evento");
   var antigo=S.convidados.find(function(x){return x.id===id})||{};
-  saveConvite(id,{nome:nome,pessoas:pessoas,telefone:$("cvTel").value.trim(),eventos:evs,enviado:!!antigo.enviado,enviadoEm:antigo.enviadoEm||"",lado:$("cvLado").value,grupo:$("cvGrupo").value,ordem:antigo.ordem,codigo:antigo.codigo||novoCodigo()}).then(function(){toast($("cvId").value?"Convite atualizado":"Convite adicionado");resetCv()});
+  saveConvite(id,{nome:nome,pessoas:pessoas,telefone:$("cvTel").value.trim(),eventos:evs,enviado:!!antigo.enviado,enviadoEm:antigo.enviadoEm||"",lado:$("cvLado").value,grupo:$("cvGrupo").value,ordem:antigo.ordem,codigo:antigo.codigo||novoCodigo()}).then(function(){var chd=$("cvId").value?chaDe(antigo):null;if(chd)saveConvite(chd.id,Object.assign({},chd,{nome:nome,telefone:$("cvTel").value.trim(),lado:$("cvLado").value}));toast($("cvId").value?"Convite atualizado":"Convite adicionado");resetCv()});
 });
 $("cvImport").addEventListener("click",function(){
   var linhas=$("cvBulk").value.split("\n").map(function(x){return x.trim()}).filter(Boolean);if(!linhas.length)return toast("Cole as linhas primeiro");
@@ -2227,13 +2241,15 @@ $("rsvpRows").addEventListener("click",function(e){
   if(a==="link"){var l=linkConvite(c);try{navigator.clipboard.writeText(l).then(function(){toast("Link copiado: "+l)},function(){toast(l)})}catch(x){toast(l)}return}
   if(a==="resp"){abrirManual(c);return}
   if(a==="hist"){verHist(c);return}
+  if(a==="cha"){abrirChaPicker(AEV==="cha"?(S.convidados.find(function(x){return x.id===c.origem})||c):c);return}
   if(a==="edit"){$("cvId").value=c.id;$("cvNome").value=c.nome;$("cvTel").value=c.telefone||"";$("cvPessoas").value=(c.pessoas||[]).join("\n");setCvEvs(cvEvs(c));$("cvLado").value=c.lado||"";$("cvGrupo").value=gDe(c);$("cvTitle").textContent="Editar convite";$("cvCancel").hidden=false;$("cvSave").textContent="Salvar alterações";abrirPop("cv");return}
   if(!b.dataset.armed){b.dataset.armed="1";b.textContent=a==="del"?"Confirmar exclusão":"Confirmar limpeza";return}
   var rr=respDe(c.id,AEV);
   if(a==="limpa"&&rr){logHist(c.id,{em:new Date().toISOString(),por:"noivos",limpou:true,mudancas:[]})}
   if(a==="limpa"&&rr)delRsvp(rr.id).then(function(){toast("Resposta apagada — o convite volta para sem resposta")});
+  if(a==="del"&&AEV==="casamento"){var chd=chaDe(c);if(chd){var rc=respDe(chd.id,"cha");delConvite(chd.id);if(rc)delRsvp(rc.id)}}
   if(a==="del"){var outros=cvEvs(c).filter(function(x){return x!==AEV});
-    (outros.length?saveConvite(c.id,(function(){var x=Object.assign({},c,{eventos:outros});delete x.id;return x})()):delConvite(c.id)).then(function(){if(rr)delRsvp(rr.id);toast(outros.length?"Convite removido de "+EVENTOS[AEV].nome:"Convite excluído")});}
+    (outros.length?saveConvite(c.id,(function(){var x=Object.assign({},c,{eventos:outros});delete x.id;return x})()):delConvite(c.id)).then(function(){if(rr)delRsvp(rr.id);toast(outros.length?"Convite removido de "+EVENTOS[AEV].nome:(AEV==="cha"?"Removido do chá":"Convite excluído"))});}
 });
 $("rsvpCopy").addEventListener("click",function(){
   var linhas=["Convite\tLado\tNome\tStatus\tTelefone"];
@@ -2242,13 +2258,19 @@ $("rsvpCopy").addEventListener("click",function(){
 });
 $("rsvpBtn").addEventListener("click",abrirRsvp);
 function fillCfgForm(){
-  $("cfgChas").innerHTML=["chapanela","chabar"].map(function(ev){var e=cfgEv(ev),n=EVENTOS[ev];
+  window.CHA_IMG=(cfgEv("cha").imagem)||"";
+  $("cfgChas").innerHTML=["cha"].map(function(ev){var e=cfgEv(ev),n=EVENTOS[ev];
     return '<div class="box" style="box-shadow:none;background:var(--bg);margin-top:10px"><b>'+n.icone+' '+n.nome+'</b>'+
-      '<div class="row2"><div><label class="f">Data do '+n.nome.toLowerCase()+'</label><input class="in" type="date" data-ev="'+ev+'" data-k="data" value="'+esc(e.data||"")+'"></div><div><label class="f">Confirmar presença até</label><input class="in" type="date" data-ev="'+ev+'" data-k="rsvpPrazo" value="'+esc(e.rsvpPrazo||"")+'"></div></div>'+
-      '<label class="f">Mensagem para os convidados</label><textarea class="in" data-ev="'+ev+'" data-k="mensagem" placeholder="Ex.: Venha celebrar com a gente! Escolha um presente da lista e leve no dia.">'+esc(e.mensagem||"")+'</textarea>'+
+      '<div class="row2"><div><label class="f">Data do chá</label><input class="in" type="date" data-ev="'+ev+'" data-k="data" value="'+esc(e.data||"")+'"></div><div><label class="f">Confirmar presença até</label><input class="in" type="date" data-ev="'+ev+'" data-k="rsvpPrazo" value="'+esc(e.rsvpPrazo||"")+'"></div></div>'+
       '<div class="row3"><div><label class="f">Horário</label><input class="in" type="time" data-ev="'+ev+'" data-k="hora" value="'+esc(e.hora||"")+'"></div><div><label class="f">Local</label><input class="in" data-ev="'+ev+'" data-k="local" value="'+esc(e.local||"")+'" placeholder="Ex.: Casa da Lívia"></div><div><label class="f">Endereço</label><input class="in" data-ev="'+ev+'" data-k="endereco" value="'+esc(e.endereco||"")+'"></div></div>'+
+      '<label class="f">Imagem do convite do chá</label><div class="actions" style="align-items:center"><input type="file" accept="image/*" id="chaImgIn"><button type="button" class="btn small ghost" id="chaImgDel">Remover imagem</button></div><div id="chaImgPrev" style="margin:6px 0"></div><p class="note">Aparece no convite e na prévia do WhatsApp do link do chá.</p>'+
+      '<label class="f">Mensagem para os convidados (na página do convite)</label><textarea class="in" data-ev="'+ev+'" data-k="mensagem" placeholder="Ex.: Venha celebrar com a gente! Escolha um presente da lista.">'+esc(e.mensagem||"")+'</textarea>'+
       '<label class="f">Recado sobre o presente (aparece ao reservar)</label><input class="in" data-ev="'+ev+'" data-k="entrega" value="'+esc(e.entrega||"")+'" placeholder="Ex.: Leve o presente embrulhado no dia do chá 💛">'+
-      '<p class="note">Link para enviar aos convidados: o endereço do site com <b>#'+n.hash+'</b> no final.</p></div>'}).join("");
+      '<label class="f">Mensagem do WhatsApp do chá</label><textarea class="in" style="min-height:150px" data-ev="'+ev+'" data-k="msgWhats">'+esc((e.msgWhats||"").trim()||MSG_WA_CHA_PADRAO)+'</textarea><p class="note">Pode usar {nome} {link} {prazo} {data} {hora} {local} {casal}.</p>'+
+      '<p class="note">O link de cada família aparece na aba Convidados, no modo Chá (botão Copiar link ou WhatsApp).</p></div>'}).join("");
+  var pv=function(){$("chaImgPrev").innerHTML=window.CHA_IMG?'<img alt="" src="'+esc(window.CHA_IMG)+'" style="max-height:140px;border-radius:8px;border:1px solid var(--line)">':'<span class="note">sem imagem (usa a arte do casamento)</span>'};pv();
+  $("chaImgIn").addEventListener("change",function(){var f=this.files&&this.files[0];if(!f)return;resizeImage(f).then(function(d){window.CHA_IMG=d;pv()},function(){toast("Não consegui ler essa imagem")})});
+  $("chaImgDel").addEventListener("click",function(){window.CHA_IMG="";pv()});
   var c=S.cfg;$("cMsgWa").value=(c.msgWhats||"").trim()||MSG_WA_PADRAO;$("cCap").value=c.capacidade||180;$("cSite").value=c.site||"";$("cHora").value=c.hora||"";$("cLocal").value=c.local||"";$("cEnd").value=c.endereco||"";$("cCasal").value=c.casal||"";$("cData").value=c.data||"";$("cMsg").value=c.mensagem||"";$("cChave").value=c.chave||"";$("cNome").value=c.nome||"";$("cCidade").value=c.cidade||"";$("cAcres").value=c.acrescimo==null?"":c.acrescimo;$("cLink").value=c.linkCartao||"";$("cEntrega").value=c.entrega||"";$("cPrazo").value=c.rsvpPrazo||"";$("cSenha").value=""}
 var IMG="";
 function setPrev(){$("fPrev").innerHTML=IMG?'<img alt="" src="'+IMG+'">':"sem foto";$("fImgDel").hidden=!IMG}
@@ -2263,7 +2285,7 @@ function resizeImage(file){return new Promise(function(res,rej){
 $("fImg").addEventListener("change",function(){var f=this.files&&this.files[0];if(!f)return;$("fPrev").textContent="carregando...";
   resizeImage(f).then(function(d){IMG=d;setPrev()},function(){toast("Não consegui ler essa imagem");setPrev()})});
 $("fImgDel").addEventListener("click",function(){IMG="";$("fImg").value="";setPrev()});
-function updItemFormEv(){var cha=ehCha(AEV);$("fQtdNote").hidden=cha;$("fEvNote").hidden=!cha;$("fSoCasamento").hidden=cha;$("fValor").required=!cha;$("fLink").parentNode.hidden=cha;$("fQtd").previousElementSibling.textContent=cha?"Quantidade":"Quantidade / cotas";$("formTitle").textContent=$("fId").value?"Editar presente":"Cadastrar presente"}
+function updItemFormEv(){var cha=false;$("fQtdNote").hidden=cha;$("fEvNote").hidden=!cha;$("fSoCasamento").hidden=cha;$("fValor").required=!cha;$("fLink").parentNode.hidden=cha;$("fQtd").previousElementSibling.textContent=cha?"Quantidade":"Quantidade / cotas";$("formTitle").textContent=$("fId").value?"Editar presente":"Cadastrar presente"}
 function resetItemForm(){fecharPop("item");IMG="";setPrev();setTimeout(updItemFormEv,0);$("itemForm").reset();$("fId").value="";$("fQtd").value=1;$("formTitle").textContent="Cadastrar presente";$("fCancel").hidden=true;$("fSave").textContent="Salvar presente"}
 $("itemRows").addEventListener("click",function(e){
   var b=e.target.closest("[data-i]");if(!b)return;var it=S.items.find(function(i){return i.id===b.dataset.id});if(!it)return;
@@ -2275,7 +2297,7 @@ $("itemForm").addEventListener("submit",function(e){
   e.preventDefault();
   var id=$("fId").value||(semAcento($("fNome").value).toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,30)+"-"+uid().slice(-4));
   var old=S.items.find(function(i){return i.id===id});
-  var cha=ehCha(old?evOf(old):AEV);
+  var cha=false;
   var it={evento:old?evOf(old):AEV,nome:$("fNome").value.trim(),valor:Math.round((parseFloat($("fValor").value)||0)*100)/100,emoji:$("fEmoji").value.trim()||"🎁",descricao:$("fDesc").value.trim(),categoria:$("fCat").value.trim(),qtd:Math.max(1,parseInt($("fQtd").value,10)||1),linkCartao:$("fLink").value.trim(),imagem:IMG,fisico:$("fFisico").checked,livre:$("fLivre").checked,ordem:old?old.ordem:(itensEv(AEV).length+1)};
   if(cha){it.fisico=true;it.livre=false;it.linkCartao=""}
   if(!it.nome||(!cha&&!(it.valor>0)))return toast(cha?"Preencha o nome do presente":"Preencha nome e valor");
@@ -2297,6 +2319,7 @@ $("cfgForm").addEventListener("submit",function(e){
   c.rsvpPrazo=$("cPrazo").value;c.senhaHash=S.cfg.senhaHash||"";
   c.eventos=JSON.parse(JSON.stringify(S.cfg.eventos||{}));
   document.querySelectorAll("#cfgChas [data-ev]").forEach(function(i){var ev=i.dataset.ev;c.eventos[ev]=c.eventos[ev]||{};c.eventos[ev][i.dataset.k]=i.value.trim()});
+  c.eventos.cha=c.eventos.cha||{};c.eventos.cha.imagem=window.CHA_IMG||"";if(c.eventos.cha.msgWhats===MSG_WA_CHA_PADRAO)c.eventos.cha.msgWhats="";
   var nova=$("cSenha").value;
   if(nova&&nova.trim().length<8)return toast("Use uma senha com pelo menos 8 caracteres");
   (nova?api("POST","/api/admin/senha",{nova:nova}).then(function(r){TOKEN=r.token;try{sessionStorage.setItem("noivosToken",TOKEN)}catch(e){}}):Promise.resolve()).then(function(){return saveCfg(c)}).then(function(){toast(nova?"Configurações e senha salvas":"Configurações salvas");$("cSenha").value=""});
@@ -2308,7 +2331,7 @@ function showArea(admin){
   $("tab-painel").hidden=!admin;$("toAdmin").parentNode.hidden=admin;$("bottomBar").hidden=admin;document.body.classList.toggle("tem-barra",!admin);
   if(admin){$("hero").hidden=true;$("tab-lista").hidden=true}else showView(VIEW);
   if(admin)fillCfgForm();closeModal();window.scrollTo(0,0);
-  try{history.replaceState(null,"",admin?"#noivos":(CONVID?"#c-"+CONVID:location.pathname+location.search))}catch(e){}
+  try{history.replaceState(null,"",admin?"#noivos":(CONVID?(EV==="cha"?"#cha-"+CONVID:"#c-"+CONVID):location.pathname+location.search))}catch(e){}
   if(!admin){S.filter="Todos";renderAll()}
 }
 $("toAdmin").addEventListener("click",function(){pedirSenha()});
@@ -2317,7 +2340,7 @@ try{SEC=sessionStorage.getItem("noivosSec")||"presentes"}catch(e){}
 function showSec(sec){SEC=sec;try{sessionStorage.setItem("noivosSec",sec)}catch(e){}
   document.querySelectorAll("#subtabs button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.sec===sec)});
   document.querySelectorAll("#tab-painel .box[data-sec]").forEach(function(b){b.hidden=b.dataset.sec!==sec});
-  $("evsel").hidden=true;
+  $("evsel").hidden=!(sec==="presentes"||sec==="convidados");
   if(sec==="config")fillCfgForm();}
 $("subtabs").addEventListener("click",function(e){var b=e.target.closest("button[data-sec]");if(b){showSec(b.dataset.sec);window.scrollTo(0,0)}});
 (function(){
@@ -2333,6 +2356,21 @@ $("subtabs").addEventListener("click",function(e){var b=e.target.closest("button
     var mx=S.grupos.reduce(function(m,x){return Math.max(m,x.ordem||0)},0);
     saveGrupo(id,{nome:nome,cor:window.GP_COR,ordem:ex?ex.ordem:mx+1}).then(function(){toast(ex?"Grupo atualizado":"Grupo criado");fecharPop("gp")})});
   makePop("gp",gpf);
+  var chf=document.createElement("form");chf.id="chForm";chf.innerHTML='<h3 class="serif" id="chTitle">Chá</h3><p class="note">Marque quem vai ao chá de panela e bar.</p><label class="check" style="margin:8px 0"><input type="checkbox" id="chTodos"> <b>Todos</b></label><div id="chLista"></div><div class="actions" style="margin-top:12px"><button class="btn" type="submit">Salvar</button></div>';document.body.appendChild(chf);
+  var CH_ORIG=null;
+  window.criaChaDe=function(c,pessoas){var ex=chaDe(c);var d={nome:c.nome,pessoas:pessoas,telefone:c.telefone||"",lado:c.lado||"",grupo:c.grupo||"",ordem:c.ordem,eventos:["cha"],origem:c.id,enviado:ex?!!ex.enviado:false,enviadoEm:ex?ex.enviadoEm||"":"",codigo:ex?ex.codigo:novoCodigo()};
+    return saveConvite(ex?ex.id:c.id+"--cha",d)};
+  window.abrirChaPicker=function(c){CH_ORIG=c;var ex=chaDe(c);$("chTitle").textContent="Chá — "+c.nome;
+    $("chLista").innerHTML=(c.pessoas||[]).map(function(n,i){var on=ex?ex.pessoas.some(function(p){return norm(p)===norm(n)}):false;return '<label class="check" style="display:block;margin:6px 0"><input type="checkbox" data-pi="'+i+'"'+(on?' checked':'')+'> '+esc(n)+'</label>'}).join("");
+    var tds=function(){var cs=[].slice.call($("chLista").querySelectorAll("input"));$("chTodos").checked=cs.length>0&&cs.every(function(x){return x.checked})};tds();
+    $("chLista").onchange=tds;abrirPop("ch")};
+  $("chTodos").addEventListener("change",function(){var v=this.checked;[].forEach.call($("chLista").querySelectorAll("input"),function(x){x.checked=v})});
+  chf.addEventListener("submit",function(e){e.preventDefault();var c=CH_ORIG;if(!c)return;var ex=chaDe(c);
+    var sel=[].slice.call($("chLista").querySelectorAll("input")).filter(function(x){return x.checked}).map(function(x){return c.pessoas[+x.dataset.pi]});
+    if(!sel.length){if(!ex){toast("Marque pelo menos uma pessoa");return}
+      var rc=respDe(ex.id,"cha");delConvite(ex.id).then(function(){if(rc)delRsvp(rc.id);toast("Família tirada do chá");fecharPop("ch")});return}
+    criaChaDe(c,sel).then(function(){toast(ex?"Chá atualizado":"Família convidada para o chá");fecharPop("ch")})});
+  makePop("ch",chf);
   makePop("item",$("itemBox"));makePop("cv",cvf);makePop("es",esf);
   $("novoItem").addEventListener("click",function(){resetItemForm();abrirPop("item")});
   $("novoCv").addEventListener("click",function(){resetCv();abrirPop("cv")});
@@ -2349,7 +2387,7 @@ function showAev(ev){AEV=ev;try{sessionStorage.setItem("noivosEv",ev)}catch(e){}
   resetItemForm();resetCv();renderAll();}
 $("evsel").addEventListener("click",function(e){var b=e.target.closest("button[data-ev]");if(b)showAev(b.dataset.ev)});
 $("toGuest").addEventListener("click",function(){showArea(false)});
-window.addEventListener("hashchange",function(){if(location.hash==="#noivos"){if(UNLOCK)showArea(true);else pedirSenha()}else{CONVID=(location.hash.match(/^#c-(.+)$/)||[])[1]||null;VIEW="convite";showArea(false)}});
+window.addEventListener("hashchange",function(){if(location.hash==="#noivos"){if(UNLOCK)showArea(true);else pedirSenha()}else{var pl=parseLoc();CONVID=pl.code;EV=pl.ev;VIEW="convite";showArea(false)}});
 $("listaBtn").addEventListener("click",function(){showView("lista")});
 $("voltarConvite").addEventListener("click",function(){showView("convite")});
 $("bottomBar").addEventListener("click",function(e){var b=e.target.closest("[data-bb]");if(!b)return;if(b.dataset.bb==="lista")showView("lista");else abrirRsvp()});
@@ -2417,22 +2455,22 @@ function saveCfg(c){var d=Object.assign({},c);delete d.senhaHash;return api("PUT
 
 // ---------- carregamento ----------
 function giftsDoUso(uso){var L=[];Object.keys(uso||{}).forEach(function(k){var u=uso[k];if(u.conf)L.push({itemId:k,qtd:u.conf,status:"confirmado"});if(u.pend)L.push({itemId:k,qtd:u.pend,status:"pendente"})});return L}
-function carregarPublico(){return api("GET","/api/publico").then(function(r){
+function carregarPublico(){return api("GET","/api/publico"+(CONVID?"?c="+encodeURIComponent(CONVID):"")).then(function(r){
   if(!ADMIN)S.cfg=Object.assign({},DEMO_CFG,r.cfg);S.items=r.itens||[];if(!ADMIN)S.gifts=giftsDoUso(r.uso)})}
 function carregarConvite(){if(!CONVID||ADMIN)return Promise.resolve();
-  return api("GET","/api/convite/"+encodeURIComponent(CONVID)).then(function(r){S.convidados=[r.convite];S.rsvp=r.resposta?[Object.assign({conviteId:r.convite.id,evento:"casamento"},r.resposta)]:[]},function(){S.convidados=[];S.rsvp=[]})}
+  return api("GET","/api/convite/"+encodeURIComponent(CONVID)).then(function(r){EV=r.convite.evento||"casamento";S.convidados=[r.convite];S.rsvp=r.resposta?[Object.assign({conviteId:r.convite.id,evento:EV},r.resposta)]:[]},function(){S.convidados=[];S.rsvp=[]})}
 function carregarAdmin(){return api("GET","/api/admin/tudo").then(function(r){ADMIN=true;
   S.cfg=Object.assign({},DEMO_CFG,r.cfg);delete S.cfg.id;S.items=r.itens;S.gifts=r.gifts;S.convidados=r.convites;S.rsvp=r.rsvp;S.hist=r.historico;S.espera=r.espera;S.grupos=r.grupos||[];renderAll();if(!$("tab-painel").hidden)fillCfgForm()})}
-window.addEventListener("hashchange",function(){if(location.hash.indexOf("#c-")===0&&!ADMIN)carregarConvite().then(renderAll)});
+window.addEventListener("hashchange",function(){if(parseLoc().code&&!ADMIN)carregarConvite().then(renderAll)});
 
 // ---------- exportar planilha (CSV para Excel/Google Planilhas) ----------
 function baixarCSV(nome,linhas){var csv="﻿"+linhas.map(function(l){return l.map(function(v){v=String(v==null?"":v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(";")}).join("\r\n");
   var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
-function exportarConvidados(){var L=[["Convite","Grupo","Lado","Pessoa","Resposta","Telefone","Convite enviado","Link"]];
-  S.convidados.forEach(function(c){var r=respDe(c.id,"casamento");(c.pessoas||[]).forEach(function(n){var x=r&&r.respostas&&r.respostas.find(function(y){return norm(y.nome)===norm(n)});L.push([c.nome,(function(){var g=S.grupos.find(function(x){return x.id===gDe(c)});return g?g.nome:""})(),({noiva:"Noiva",noivo:"Noivo",amigos:"Amigos"})[c.lado]||"",n,x?(x.vai?"vai":"não vai"):"sem resposta",c.telefone||"",c.enviado?"sim":"não",linkConvite(c)])})});
+function exportarConvidados(){var L=[["Evento","Convite","Grupo","Lado","Pessoa","Resposta","Telefone","Convite enviado","Link"]];
+  S.convidados.forEach(function(c){var r=respDe(c.id,evDe(c));(c.pessoas||[]).forEach(function(n){var x=r&&r.respostas&&r.respostas.find(function(y){return norm(y.nome)===norm(n)});L.push([evDe(c)==="cha"?"Chá":"Casamento",c.nome,(function(){var g=S.grupos.find(function(x){return x.id===gDe(c)});return g?g.nome:""})(),({noiva:"Noiva",noivo:"Noivo",amigos:"Amigos"})[c.lado]||"",n,x?(x.vai?"vai":"não vai"):"sem resposta",c.telefone||"",c.enviado?"sim":"não",linkConvite(c)])})});
   baixarCSV("convidados.csv",L)}
-function exportarPresentes(){var L=[["Data","Convidado","Presente","Qtd","Forma","Valor","Status","Agradecido","Telefone","Recado"]];
-  S.gifts.slice().sort(function(a,b){return (a.criadoEm||"").localeCompare(b.criadoEm||"")}).forEach(function(g){L.push([g.criadoEm?new Date(g.criadoEm).toLocaleString("pt-BR"):"",g.nome,g.itemNome,g.qtd||1,g.metodo==="pix"?"Pix":g.metodo==="cartao"?"Cartão":"Físico",String(g.valor||0).replace(".",","),g.status,g.agradecido?"sim":"não",g.telefone||"",g.mensagem||""])});
+function exportarPresentes(){var L=[["Evento","Data","Convidado","Presente","Qtd","Forma","Valor","Status","Agradecido","Telefone","Recado"]];
+  S.gifts.slice().sort(function(a,b){return (a.criadoEm||"").localeCompare(b.criadoEm||"")}).forEach(function(g){L.push([g.evento==="cha"?"Chá":"Casamento",g.criadoEm?new Date(g.criadoEm).toLocaleString("pt-BR"):"",g.nome,g.itemNome,g.qtd||1,g.metodo==="pix"?"Pix":g.metodo==="cartao"?"Cartão":"Físico",String(g.valor||0).replace(".",","),g.status,g.agradecido?"sim":"não",g.telefone||"",g.mensagem||""])});
   baixarCSV("presentes-recebidos.csv",L)}
 (function(){var f=$("cfgForm");if(!f)return;var d=document.createElement("div");d.className="box";d.style.cssText="box-shadow:none;background:var(--bg);margin-top:18px";
   d.innerHTML='<b>Baixar planilhas</b><p class="note" style="margin:4px 0 10px">Arquivos que abrem no Excel ou no Google Planilhas — também servem de backup.</p><div class="actions"><button type="button" class="btn small" id="expConv">Convidados e confirmações</button><button type="button" class="btn small" id="expPres">Presentes recebidos</button></div>';
