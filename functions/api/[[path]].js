@@ -192,7 +192,7 @@ export async function onRequest(context) {
       const ev = eventoDe(cv);
       const resp = await pegar(db, "rsvp", cv.id + "__" + ev);
       return json({
-        convite: { id: cv.id, codigo: cv.codigo || cv.id, nome: cv.nome, pessoas: cv.pessoas || [], evento: ev, eventos: [ev] },
+        convite: { id: cv.id, codigo: cv.codigo || cv.id, nome: cv.nome, pessoas: cv.pessoas || [], evento: ev, eventos: [ev], aberto: !!cv.aberto && ev === "casamento" },
         resposta: resp ? { id: resp.id, respostas: resp.respostas || [], respondidoEm: resp.respondidoEm } : null,
       });
     }
@@ -211,6 +211,17 @@ export async function onRequest(context) {
         return r ? { nome: n, vai: !!r.vai } : null;
       });
       if (respostas.some((r) => !r)) return erro("Marque Vai ou Não vai para cada pessoa.");
+      if (cv.aberto && ev === "casamento") {
+        // convite em que o convidado informa os acompanhantes (sem limite; trava de segurança em 40 nomes)
+        const vistos = new Set(pessoas.map(norm));
+        for (const x of recebidas) {
+          const n = texto(x && x.nome, 80), k = norm(n);
+          if (!n || !k || vistos.has(k)) continue;
+          vistos.add(k);
+          respostas.push({ nome: n, vai: true, extra: true });
+          if (respostas.length >= pessoas.length + 40) break;
+        }
+      }
       const id = cv.id + "__" + ev;
       const antes = await pegar(db, "rsvp", id);
       const quando = agora();
