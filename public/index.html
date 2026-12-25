@@ -12,6 +12,9 @@
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="800">
 <meta property="og:image:height" content="1219">
+<link rel="icon" type="image/png" sizes="192x192" href="/icone-192.png">
+<link rel="apple-touch-icon" href="/icone-180.png">
+<meta name="theme-color" content="#fbfaf5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Cormorant+SC:wght@500;600;700&family=Pinyon+Script&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -310,7 +313,7 @@ input[type=file]{max-width:100%}
   </section>
 
   <section id="tab-painel" hidden>
-    <div class="admin-head"><h1 class="serif">Área dos noivos</h1><button class="btn ghost" id="toGuest" type="button">← Ver a lista como convidado</button></div>
+    <div class="admin-head"><h1 class="serif">Área dos noivos</h1><div class="actions" style="margin:0"><button class="btn ghost" id="btnInstalar" type="button">📲 Instalar app</button><button class="btn ghost" id="toGuest" type="button">← Ver a lista como convidado</button></div></div>
     <nav class="subtabs" id="subtabs" role="tablist">
       <button role="tab" data-sec="presentes" aria-selected="true"><span class="ico">🎁 </span>Presentes</button>
       <button role="tab" data-sec="convidados" aria-selected="false"><span class="ico">💌 </span>Convidados</button>
@@ -2365,7 +2368,10 @@ $("cfgForm").addEventListener("submit",function(e){
 
 // ---------- áreas ----------
 function showView(v){VIEW=v;$("hero").hidden=v!=="convite";$("tab-lista").hidden=v!=="lista";window.scrollTo(0,0)}
+// o "instalar aplicativo" só é oferecido na Área dos noivos; o convidado não recebe o manifesto
+function oferecerApp(){if(document.querySelector('link[rel="manifest"]'))return;var l=document.createElement("link");l.rel="manifest";l.href="/noivos.webmanifest";document.head.appendChild(l)}
 function showArea(admin){
+  if(admin)oferecerApp();
   $("tab-painel").hidden=!admin;$("toAdmin").parentNode.hidden=admin;$("bottomBar").hidden=admin;document.body.classList.toggle("tem-barra",!admin);
   if(admin){$("hero").hidden=true;$("tab-lista").hidden=true}else showView(VIEW);
   if(admin)fillCfgForm();closeModal();window.scrollTo(0,0);
@@ -2409,6 +2415,19 @@ $("subtabs").addEventListener("click",function(e){var b=e.target.closest("button
       var rc=respDe(ex.id,"cha");delConvite(ex.id).then(function(){if(rc)delRsvp(rc.id);toast("Família tirada do chá");fecharPop("ch")});return}
     criaChaDe(c,sel).then(function(){toast(ex?"Chá atualizado":"Família convidada para o chá");fecharPop("ch")})});
   makePop("ch",chf);
+  // instalar como aplicativo (só na Área dos noivos)
+  var apx=document.createElement("div");apx.id="appBox";
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),mob=ios||/android/i.test(navigator.userAgent);
+  apx.innerHTML='<h3 class="serif">Instalar o app</h3><div style="display:flex;align-items:center;gap:12px;margin:10px 0"><img src="/icone-192.png" alt="" width="64" height="64" style="border-radius:14px"><p style="margin:0">O ícone fica na tela do aparelho e abre direto na Área dos noivos.</p></div><ol style="padding-left:20px;margin:0;line-height:1.7">'+
+    (ios?'<li>Abra este site no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (quadrado com a seta para cima).</li><li>Toque em <b>Adicionar à Tela de Início</b> e confirme.</li>':
+     mob?'<li>Abra este site no <b>Chrome</b>.</li><li>Toque nos três pontinhos <b>⋮</b>.</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li>':
+     '<li>Abra este site no <b>Chrome</b> ou no <b>Edge</b>.</li><li>Clique no ícone de instalar, na ponta direita da barra de endereço.</li><li>Confirme em <b>Instalar</b>.</li>')+'</ol>';
+  document.body.appendChild(apx);makePop("app",apx);
+  var convite=null,bi=$("btnInstalar"),noApp=function(){return navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)};
+  if(noApp())bi.hidden=true;
+  window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();convite=e});
+  window.addEventListener("appinstalled",function(){bi.hidden=true;convite=null;toast("App instalado")});
+  bi.addEventListener("click",function(){if(!convite){abrirPop("app");return}var c=convite;convite=null;c.prompt()});
   makePop("item",$("itemBox"));makePop("cv",cvf);makePop("es",esf);
   $("novoItem").addEventListener("click",function(){resetItemForm();abrirPop("item")});
   $("novoCv").addEventListener("click",function(){resetCv();abrirPop("cv")});
