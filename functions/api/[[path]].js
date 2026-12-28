@@ -162,6 +162,46 @@ async function prepararBanco(db) {
 }
 
 // ---------- rotas ----------
+// ---------- salvar a data no calendário (arquivo .ics do casamento, usado no iPhone) ----------
+const HORAS_FESTA = 6; // 17h30 às 23h30
+function icsTexto(t) {
+  return String(t || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
+}
+function icsLinha(l) {
+  // o padrão limita cada linha a 75 bytes; a continuação começa com espaço
+  const enc = new TextEncoder();
+  const saida = [];
+  let atual = "", n = 0;
+  for (const ch of l) {
+    const b = enc.encode(ch).length;
+    if (n + b > 73) { saida.push(atual); atual = " "; n = 1; }
+    atual += ch; n += b;
+  }
+  saida.push(atual);
+  return saida.join("\r\n");
+}
+function agendaIcs(cfg, link) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cfg.data || "")) return null;
+  const hora = /^\d{2}:\d{2}$/.test(cfg.hora || "") ? cfg.hora : "";
+  const utc = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const ini = new Date(cfg.data + "T" + (hora || "12:00") + ":00-03:00");
+  if (isNaN(ini.getTime())) return null;
+  const quando = hora
+    ? ["DTSTART:" + utc(ini), "DTEND:" + utc(new Date(ini.getTime() + HORAS_FESTA * 3600000))]
+    : ["DTSTART;VALUE=DATE:" + cfg.data.replace(/-/g, "")];
+  const nome = "Casamento " + (cfg.casal || "");
+  const aviso = (dias) => ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsTexto(nome), "TRIGGER:-P" + dias + "D", "END:VALARM"];
+  return [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Livia e Henrique//Convite//PT-BR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", "UID:casamento@livia-henrique", "DTSTAMP:" + utc(new Date()), ...quando,
+    "SUMMARY:" + icsTexto(nome.trim()),
+    "LOCATION:" + icsTexto([cfg.local, cfg.endereco].filter(Boolean).join(", ")),
+    ...(link ? ["DESCRIPTION:" + icsTexto("Nosso convite: " + link)] : []),
+    ...aviso(7), ...aviso(1),
+    "END:VEVENT", "END:VCALENDAR", "",
+  ].map(icsLinha).join("\r\n");
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const db = env.DB;
@@ -184,6 +224,16 @@ export async function onRequest(context) {
       const itens = itens0.filter((i) => (i.evento === "cha" ? temCha : true));
       const ids = new Set(itens.map((i) => i.id));
       return json({ cfg: pub, itens, uso: usoDosItens(gifts.filter((g) => ids.has(g.itemId))) });
+    }
+
+    if (metodo === "GET" && partes[0] === "agenda.ics") {
+      const cfg = await config(db);
+      const codigo = url.searchParams.get("c");
+      const cv = codigo ? await conviteDoCodigo(db, codigo) : null;
+      const link = cv && eventoDe(cv) === "casamento" ? url.origin + "/#c-" + (cv.codigo || cv.id) : "";
+      const ics = agendaIcs(cfg, link);
+      if (!ics) return erro("A data do casamento ainda não foi definida.", 404);
+      return new Response(ics, { headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": 'inline; filename="casamento.ics"', "cache-control": "no-store" } });
     }
 
     if (metodo === "GET" && partes[0] === "convite" && partes[1]) {

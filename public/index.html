@@ -1818,6 +1818,7 @@ function renderHero(){
   $("dataTxt").textContent=d?(d.toLocaleDateString("pt-BR",{weekday:"long"})+(hora?", às "+hora.replace(":","h"):"")):"";
   var loc=cha?(ce.local||""):(S.cfg.local||""),end=cha?(ce.endereco||""):(S.cfg.endereco||"");
   $("localTxt").innerHTML=(loc||end)?(loc?'<b>'+esc(loc)+'</b>':'')+(end?'<span>'+esc(end)+'</span>':'')+'<a href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((loc+" "+end).trim())+'" target="_blank" rel="noopener">ver no mapa</a>':"";
+  if(!cha)$("localTxt").insertAdjacentHTML("beforeend",botaoAgenda());
   if(d){var dias=Math.max(0,Math.ceil((d-new Date())/864e5));
     $("count").innerHTML=dias?'<div><b>'+dias+'</b><span>'+(cha?"dias para o chá":"dias para o grande dia")+'</span></div>':'';}
   $("rsvpPrazoTxt").textContent=prazoEncerrado()?"Confirmações encerradas":prazoEv?"Confirme até "+new Date(prazoEv+"T12:00:00").toLocaleDateString("pt-BR",{day:"numeric",month:"long"}):"";
@@ -1887,6 +1888,15 @@ function nomeBate(nome,q){
   return qt.every(function(t){return nt.indexOf(t)>=0});
 }
 function respDe(cvId,ev){ev=ev||"casamento";return S.rsvp.find(function(r){return r.id===cvId+"__"+ev||(ev==="casamento"&&r.id===cvId)})}
+// "Salvar a data": iPhone/iPad abre o Calendário (.ics); os demais, o Google Agenda já preenchido
+function botaoAgenda(){var c=S.cfg,h=/^\d{2}:\d{2}$/.test(c.hora||"")?c.hora:"";
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(c.data||"")||Date.now()>new Date(c.data+"T23:59:59-03:00").getTime())return "";
+  var apple=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),link=CONVID&&S.convidados.length?location.origin+"/#c-"+CONVID:"",u;
+  if(apple)u="/api/agenda.ics"+(CONVID?"?c="+encodeURIComponent(CONVID):"");
+  else{var f=function(d){return d.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"")},i=new Date(c.data+"T"+(h||"12:00")+":00-03:00"),dia=c.data.replace(/-/g,""),am=new Date(c.data+"T12:00:00Z");am.setUTCDate(am.getUTCDate()+1);
+    var q={action:"TEMPLATE",text:("Casamento "+(c.casal||"")).trim(),dates:h?f(i)+"/"+f(new Date(i.getTime()+6*3600000)):dia+"/"+am.toISOString().slice(0,10).replace(/-/g,""),ctz:"America/Sao_Paulo",location:[c.local,c.endereco].filter(Boolean).join(", "),details:link?"Nosso convite: "+link:""};
+    u="https://calendar.google.com/calendar/render?"+Object.keys(q).filter(function(k){return q[k]}).map(function(k){return k+"="+encodeURIComponent(q[k])}).join("&")}
+  return '<div style="margin-top:12px"><a class="btn ghost" id="agendaBtn" style="display:inline-flex;align-items:center;min-height:44px;background:#fff;text-decoration:none;font-size:15px;margin:0" href="'+esc(u)+'"'+(apple?'':' target="_blank" rel="noopener"')+'>📅 Salvar a data</a></div>'}
 function prazoEncerrado(){var p=ehCha(EV)?cfgEv(EV).rsvpPrazo:S.cfg.rsvpPrazo;return !!p&&new Date()>new Date(p+"T23:59:59")}
 function abrirRsvp(){
   if(!CONV()){MODE="rsvp";$("modal").innerHTML='<button class="x" data-act="close" aria-label="Fechar">×</button><div class="thanks"><div class="big">💌</div><h2 class="serif">Use o seu link pessoal</h2><p>Para confirmar presença, abra o link que você recebeu dos noivos pelo WhatsApp. Ele já vem com o seu convite.</p><button class="btn" data-act="close">Entendi</button></div>';$("ov").classList.add("open");return}
